@@ -33,6 +33,7 @@ back until mods_enable true, or until the map changes.
 #include "main/console.h"
 #include "mods.h"
 #include "echo_materials.h"
+#include "echo_armor.h"
 #include "mcc_cache.h"
 
 #include <stdlib.h>
@@ -250,7 +251,11 @@ void mods_tags_loaded(
 	/* MCC owns its converted tags. Leave mods inactive, including console
 	and menu reapplication, until an Xbox or Custom Edition map loads. */
 	if (mcc_level_name(map_name))
+	{
+		/* (nor does the armor, whose tags are its own) */
+		echo_armor_tags_loaded();
 		return;
+	}
 	mods_globals.map_loaded = TRUE;
 	mods_globals.enabled = TRUE;
 	csstrncpy(mods_globals.map_name, map_name ? map_name : "", sizeof(mods_globals.map_name) - 1);
@@ -264,6 +269,7 @@ void mods_tags_loaded(
 	{
 		mods_update(FALSE, TRUE);
 	}
+	echo_armor_tags_loaded();
 
 	return;
 }
@@ -276,6 +282,7 @@ static void mods_let_go(
 	mod_sounds_tags_unloaded();
 	mod_bitmaps_tags_unloaded();
 	mod_models_tags_unloaded(give_back);
+	echo_armor_tags_unloaded();
 	echo_materials_tags_unloaded();
 	mod_strings_tags_unloaded();
 	mods_globals.map_loaded = FALSE;

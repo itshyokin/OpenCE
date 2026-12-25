@@ -29,8 +29,8 @@ int echo_material_find(const char *shader_name, const char *map);
 /* the tags have gone, or the mods were found again */
 void echo_materials_dispose(void);
 /* draws until echo_material_end have the material: the camera, and the
-object's colors (primary, secondary), red green blue each */
-void echo_material_begin(int material, const float camera[3], const float colors[2][3]);
+object's four colors (primary, secondary, visor, lights), red green blue each */
+void echo_material_begin(int material, const float camera[3], const float colors[4][3]);
 void echo_material_end(void);
 
 /* ---------- the renderer's */

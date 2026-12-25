@@ -115,6 +115,7 @@ symbols in this file:
 #include "shield_look.h" /* port: port/linux/game/shield_look.c */
 #include "model_detail.h" /* port: shared visible-model detail for the flashlight */
 #include "rasterizer/rasterizer_model_types.h"
+#include "echo_armor.h" /* port: port/linux/game/echo_armor.c */
 
 /* ---------- constants */
 
@@ -787,7 +788,7 @@ static void render_object_list(
 									shown_functions;
 							/* port: the body's own modifier, before transparent submission */
 							if (!legs)
-								shield_look_apply(object_index, definition->object.model.index,
+								shield_look_apply(object_index, echo_armor_model(object_index, definition->object.model.index),
 									node_matrices, &model_effect, FALSE);
 						}
 						else
@@ -865,11 +866,12 @@ static void render_object_list(
 					}
 
 					render_model(
-						definition->object.model.index,
+						/* port: the armor that a local player wears (echo_armor.c) */
+						echo_armor_model(object_index, definition->object.model.index),
 						level_of_detail_pixels,
 						node_matrices,
 						object->object.region_permutations,
-						object->object.outgoing_change_colors,
+						echo_armor_colors(object_index, object->object.outgoing_change_colors),
 						shown_functions,
 						data->lighting,
 						&object->object.bounding_sphere_center,
@@ -891,11 +893,12 @@ static void render_object_list(
 				else
 				{
 					render_model(
-						definition->object.model.index,
+						/* port: the armor that a local player wears (echo_armor.c) */
+						echo_armor_model(object_index, definition->object.model.index),
 						level_of_detail_pixels * 0.3f,
 						node_matrices,
 						object->object.region_permutations,
-						object->object.outgoing_change_colors,
+						echo_armor_colors(object_index, object->object.outgoing_change_colors),
 						object->object.outgoing_function_values,
 						data->lighting,
 						&object->object.bounding_sphere_center,

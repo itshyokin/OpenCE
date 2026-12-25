@@ -27,7 +27,7 @@ DXT3, DXT5 or BC5 (unsigned). Every key can be left out.
 | `bump_map_coefficient`, `bump_detail_coefficient` | 1 | how strong each is |
 | `bump_flip_y` | false | for normal maps with green towards the top |
 | `material_texture` | none | the shine of each spot, as `material_texture_layout` says |
-| `material_texture_layout` | `"halo3"` | `"halo3"`: red specular, green albedo blend, blue environment, alpha roughness. `"halo4"` (a control map): red specular, green gloss, blue reflection. `"gltf"`: green roughness, blue metallic |
+| `material_texture_layout` | `"halo3"` | `"halo3"`: red specular, green albedo blend, blue environment, alpha roughness. `"halo4"` (a control map): red specular, green gloss, blue reflection. `"halo4_color"` (a multiplayer Spartan's control map): red specular, green the paint's brightness, blue gloss, alpha what is painted: 1 the primary color, a half the secondary, 0 neither. `"gltf"`: green roughness, blue metallic |
 | `gloss_power_range` | `[2, 5]` | halo4: the highlight's power at gloss 0 and 1, as powers of two |
 | `diffuse_coefficient`, `albedo_color` | 1, white | multiply the color |
 | `specular_coefficient` | 1 | all of the shine |
@@ -37,8 +37,10 @@ DXT3, DXT5 or BC5 (unsigned). Every key can be left out.
 | `roughness`, `metallic` | 0.4, 0 | |
 | `normal_specular_tint`, `normal_specular_power`, `glancing_specular_tint`, `glancing_specular_power`, `fresnel_curve_steepness`, `albedo_specular_tint_blend` | white, 20, white, 10, 5, 0 | two_lobe_phong's highlights, face on and at the edge |
 | `rim_fresnel_coefficient`, `rim_fresnel_color`, `rim_fresnel_power` | 0, white, 3 | light around the outline |
-| `self_illum_map`, `self_illum_color`, `self_illum_intensity` | none, white, 1 | glow |
+| `self_illum_map`, `self_illum_color`, `self_illum_intensity` | none, white, 1 with a map | glow: all of the surface's, if there is an intensity but no map |
 | `change_color_map` | none | red takes the player's color, green the second color |
+| `change_color_green` | false | the color's green is paint: it takes the primary color, unless that is the default |
+| `object_color` | `"none"` | tints all of it with the player's `"primary"`, `"secondary"`, `"visor"` or `"lights"` color |
 | `specular_mask_from_base_alpha` | false | the color's alpha masks the shine |
 | `base_map_scale`, `bump_map_scale`, `bump_detail_map_scale`, `material_texture_scale` | `[1, 1]` | repeats |
 

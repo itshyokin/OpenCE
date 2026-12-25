@@ -1,0 +1,52 @@
+/*
+ECHO_ARMOR.H
+
+Echo Ops' armor: the Spartan the local players wear (echo_armor.c,
+docs/echo_armor.md).
+*/
+
+#ifndef __ECHO_ARMOR_H
+#define __ECHO_ARMOR_H
+#pragma once
+
+#include "math/real_math.h"
+
+/* the menu's rows */
+enum
+{
+	_echo_armor_row_set = 0,
+	_echo_armor_row_helmet,
+	_echo_armor_row_shoulder_left,
+	_echo_armor_row_shoulder_right,
+	_echo_armor_row_chest,
+	_echo_armor_row_arms,
+	_echo_armor_row_legs,
+	_echo_armor_row_primary,
+	_echo_armor_row_secondary,
+	_echo_armor_row_visor,
+	_echo_armor_row_lights,
+	NUMBER_OF_ECHO_ARMOR_ROWS
+};
+
+/* (mods.c) the map's tags are loaded, or go */
+void echo_armor_tags_loaded(void);
+void echo_armor_tags_unloaded(void);
+
+/* the model and colors that a unit is drawn with: the armor's when a local
+player wears it, else those given */
+long echo_armor_model(long object_index, long model_index);
+long echo_armor_hands(long unit_index, long model_index);
+real_rgb_color const *echo_armor_colors(long object_index, real_rgb_color const *colors);
+
+/* the menu: whether any mod has armor, a row's words, and the next choice of
+a row (or the one before) */
+boolean echo_armor_available(void);
+void echo_armor_row_text(short row, char const **label, char *value, long size);
+boolean echo_armor_row_step(short row, short direction);
+/* this frame, the Spartan is drawn over the menus, in this part of their 640
+by 480: what the row is about is looked at */
+void echo_armor_preview(short row, short x, short y, short width, short height);
+/* (render_frame) */
+void echo_armor_preview_draw(void);
+
+#endif

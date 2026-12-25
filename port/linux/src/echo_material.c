@@ -32,7 +32,7 @@ A file or texture that changes on disk is read again while the game runs
 #ifdef HALO_GLES
 int echo_material_find(const char *shader_name, const char *map) { (void)shader_name; (void)map; return 0; }
 void echo_materials_dispose(void) { }
-void echo_material_begin(int material, const float camera[3], const float colors[2][3]) { (void)material; (void)camera; (void)colors; }
+void echo_material_begin(int material, const float camera[3], const float colors[4][3]) { (void)material; (void)camera; (void)colors; }
 void echo_material_end(void) { }
 int echo_material_model(void) { return 0; }
 void echo_material_emit(struct xgpu_text *text, int model, int cube) { (void)text; (void)model; (void)cube; }
@@ -47,8 +47,8 @@ void echo_material_bind(int location) { (void)location; }
 
 /* past the units that the game's textures and the shadows' maps take */
 #define FIRST_UNIT 16
-#define MAXIMUM_MATERIALS 256
-#define MAXIMUM_TEXTURES 512
+#define MAXIMUM_MATERIALS 512
+#define MAXIMUM_TEXTURES 1024
 #define CHECK_INTERVAL_MS 500
 #define MAXIMUM_TEXTURE_FILE_SIZE (96UL * 1024 * 1024)
 
@@ -87,6 +87,8 @@ struct echo_material
 	int model;                 /* none: the file is wrong for now */
 	short maps[NUMBER_OF_ECHO_MAPS]; /* textures, or -1 */
 	float p[VECTORS][4];
+	int object_color;          /* 0 none, else which of the object's colors + 1 */
+	int green;                 /* the base map's green is paint: the primary color's */
 	unsigned long size, stamp[2];
 };
 
@@ -320,8 +322,8 @@ static void material_defaults(struct echo_material *material)
 		{ 1, 1, 1, 1 },          /* 13 its secondary color, bump's y */
 		{ 1, 1, 1, .15f },       /* 14 albedo_color, area_specular_contribution */
 		{ 2, 5, 0, 0 },          /* 15 roughness from gloss: exponent's log2 least and most; self illumination by change color */
-		{ 0, 0, 0, 0 },
-		{ 0, 0, 0, 0 },
+		{ 1, 1, 1, 0 },          /* 16 the object's color that object_color names */
+		{ 0, 0, 0, 0 },          /* 17 whether base_map's green is repainted */
 	};
 
 	memcpy(material->p, p, sizeof(p));
@@ -337,7 +339,8 @@ static void material_read(struct echo_material *material)
 	albedo blend, blue environment, alpha roughness), Halo 4's control map
 	(red specular, green gloss, blue reflection), or glTF's (green
 	roughness, blue metallic) */
-	static const char *const layouts[] = { NULL, "halo3", "halo4", "gltf" };
+	static const char *const layouts[] = { NULL, "halo3", "halo4", "gltf", "halo4_color" };
+	static const char *const object_colors[] = { "none", "primary", "secondary", "visor", "lights" };
 	char name[300];
 	unsigned long size = 0, stamp[2] = { 0, 0 };
 	toml_result_t result;
@@ -410,9 +413,12 @@ static void material_read(struct echo_material *material)
 	numbers(table, "bump_detail_map_scale", 2, &material->p[9][0]);
 	numbers(table, "material_texture_scale", 2, &material->p[9][2]);
 	numbers(table, "self_illum_color", 3, material->p[10]);
-	P(10, 3) = material->maps[_echo_self_illum_map] >= 0 ? number(table, "self_illum_intensity", 1.0f) : 0.0f;
+	/* (with no map, the whole surface glows: only if it says how much) */
+	P(10, 3) = number(table, "self_illum_intensity", material->maps[_echo_self_illum_map] >= 0 ? 1.0f : 0.0f);
+	material->green = number(table, "change_color_green", 0.0f) != 0.0f;
+	material->object_color = choice(table, "object_color", object_colors, 5, 0, name);
 	P(11, 0) = material->maps[_echo_material_texture] >= 0 ?
-		(float)choice(table, "material_texture_layout", layouts, 4, 1, name) : 0.0f;
+		(float)choice(table, "material_texture_layout", layouts, 5, 1, name) : 0.0f;
 	P(11, 1) = material->maps[_echo_base_map] >= 0 ? 1.0f : 0.0f;
 	P(11, 2) = material->maps[_echo_change_color_map] >= 0 ? 1.0f : 0.0f;
 	P(11, 3) = material->maps[_echo_bump_map] >= 0 ? number(table, "bump_map_coefficient", 1.0f) : 0.0f;
@@ -446,6 +452,7 @@ int echo_material_find(const char *shader_name, const char *map)
 {
 	struct echo_material *material;
 	char name[300];
+	int index;
 
 	if (!shader_name || strlen(shader_name) >= sizeof(material->name) || echo.usable < 0)
 		return 0;
@@ -469,6 +476,11 @@ int echo_material_find(const char *shader_name, const char *map)
 	}
 	if (!echo.materials && !(echo.materials = calloc(MAXIMUM_MATERIALS, sizeof(*echo.materials))))
 		return 0;
+	for (index = 0; index < echo.material_count; index++)
+	{
+		if (!strcmp(echo.materials[index].name, shader_name) && !strcmp(echo.materials[index].map, map ? map : ""))
+			return index + 1;
+	}
 	if (echo.material_count >= MAXIMUM_MATERIALS)
 		return 0;
 	material = &echo.materials[echo.material_count];
@@ -492,7 +504,7 @@ void echo_materials_dispose(void)
 	echo.material_count = echo.texture_count = echo.current = 0;
 }
 
-void echo_material_begin(int material, const float camera[3], const float colors[2][3])
+void echo_material_begin(int material, const float camera[3], const float colors[4][3])
 {
 	struct echo_material *current;
 	int index;
@@ -506,7 +518,13 @@ void echo_material_begin(int material, const float camera[3], const float colors
 		current->p[0][index] = camera[index];
 		current->p[12][index] = colors ? colors[0][index] : 1.0f;
 		current->p[13][index] = colors ? colors[1][index] : 1.0f;
+		current->p[16][index] = colors && current->object_color ? colors[current->object_color - 1][index] : 1.0f;
 	}
+	/* (white is no color of its own, and the paint's own green is as it is) */
+	current->p[17][0] = current->green && colors &&
+		(colors[0][0] < 0.995f || colors[0][1] < 0.995f || colors[0][2] < 0.995f) &&
+		(fabsf(colors[0][0] - 0x5E / 255.0f) > 0.002f || fabsf(colors[0][1] - 0x6B / 255.0f) > 0.002f ||
+			fabsf(colors[0][2] - 0x45 / 255.0f) > 0.002f) ? 1.0f : 0.0f;
 	echo.current = current->model ? material : 0;
 }
 
@@ -624,7 +642,10 @@ void echo_material_emit(struct xgpu_text *text, int model, int cube)
 		"\tvec3 N = normalize(n), V = normalize(echo_p[0].xyz - position);\n"
 		"\tif (dot(N, V) < 0.0) N = normalize(N - V * (dot(N, V) * 1.01));\n"
 		"\tvec4 base = echo_p[11].y > 0.5 ? texture(echo_base, uv * echo_p[8].xy) : t0;\n"
-		"\tvec3 albedo = echo_linear(base.rgb) * echo_p[14].rgb;\n"
+		"\tvec3 tint = echo_linear(echo_p[16].rgb), albedo = echo_linear(base.rgb) * echo_p[14].rgb;\n"
+		/* (the paint's own green, 5E6B45, is 0.132 bright) */
+		"\tif (echo_p[17].x > 0.5)\n"
+		"\t\talbedo = mix(albedo, dot(albedo, vec3(0.21, 0.72, 0.07)) / 0.132 * echo_linear(echo_p[12].rgb), smoothstep(0.08, 0.24, (base.g - base.b) / max(base.g, 0.05)));\n"
 		"\tif (echo_p[11].z > 0.5)\n"
 		"\t{\n"
 		"\t\tvec3 mask = texture(echo_change, uv * echo_p[8].xy).rgb;\n"
@@ -641,7 +662,18 @@ void echo_material_emit(struct xgpu_text *text, int model, int cube)
 		"\t\t\tspecular *= s.r; environment *= s.b; gloss = s.g;\n"
 		"\t\t\troughness = sqrt(2.0 / (exp2(mix(echo_p[15].x, echo_p[15].y, s.g)) + 2.0));\n"
 		"\t\t}\n"
-		"\t\telse { roughness = s.g; metallic = s.b; }\n"
+		"\t\telse if (echo_p[11].x < 3.5) { roughness = s.g; metallic = s.b; }\n"
+		"\t\telse\n"
+		"\t\t{\n"
+		/* (a multiplayer Spartan's: red specular, green the paint's own
+		brightness, blue gloss, alpha what paints it: 1 the primary color,
+		about a half, less in some, the secondary, 0 neither) */
+		"\t\t\tspecular *= s.r; environment *= s.r; gloss = s.b;\n"
+		"\t\t\troughness = sqrt(2.0 / (exp2(mix(echo_p[15].x, echo_p[15].y, s.b)) + 2.0));\n"
+		"\t\t\tvec3 paint = mix(vec3(1.0), echo_linear(echo_p[13].rgb), smoothstep(0.08, 0.30, s.a));\n"
+		"\t\t\tpaint = mix(paint, echo_linear(echo_p[12].rgb), smoothstep(0.62, 0.88, s.a));\n"
+		"\t\t\talbedo = echo_linear(vec3(s.g)) * paint * echo_p[14].rgb;\n"
+		"\t\t}\n"
 		"\t}\n"
 		/* a normal that turns within a pixel widens the highlight, which
 		else sparkles as the model moves */
@@ -668,6 +700,7 @@ void echo_material_emit(struct xgpu_text *text, int model, int cube)
 		break;
 	}
 	xgpu_text_append(text,
+		"\tf0 *= tint; f90 *= tint; albedo *= tint;\n"
 		"\tvec3 color = albedo * echo_linear(lit) * echo_p[1].x;\n"
 		"\tvec3 ambient = echo_linear(echo_ambient);\n");
 	if (model != _echo_model_diffuse_only)
@@ -687,7 +720,7 @@ void echo_material_emit(struct xgpu_text *text, int model, int cube)
 	}
 	xgpu_text_append(text,
 		"\tcolor += echo_p[7].rgb * pow(1.0 - facing, echo_p[7].w) * echo_linear(lit);\n"
-		"\tif (echo_p[10].w > 0.0) color += echo_linear(texture(echo_illum, uv * echo_p[8].xy).rgb) * echo_p[10].rgb * echo_p[10].w;\n"
+		"\tif (echo_p[10].w > 0.0) color += echo_linear(texture(echo_illum, uv * echo_p[8].xy).rgb) * echo_p[10].rgb * echo_p[10].w * tint;\n"
 		"\treturn pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));\n"
 		"}\n");
 }

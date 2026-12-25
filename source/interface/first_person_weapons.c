@@ -125,6 +125,7 @@ symbols in this file:
 #include "sound/game_sound.h"
 #include "sound/sound_manager.h"
 #include "units/units.h"
+#include "echo_armor.h" /* port: port/linux/game/echo_armor.c */
 #include "sprint.h" /* port: port/linux/game/sprint.c */
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
 #include "viewmodel_shield.h" /* port: port/linux/game/viewmodel_shield.c */
@@ -574,13 +575,14 @@ void first_person_weapon_draw(
 							first_person_weapon->hands_node_remapping_table);
 						/* port: only the posed hands receive the shield modifier (viewmodel_shield.c). */
 						viewmodel_shield_apply(render.local_player_index, unit_index,
-							first_person_interface->hands.index, model_node_matrices, unit_functions, &model_effect);
+							echo_armor_hands(unit_index, first_person_interface->hands.index), model_node_matrices, unit_functions, &model_effect);
 						render_model(
-							first_person_interface->hands.index,
+							/* port: the armor's hands (echo_armor.c) */
+							echo_armor_hands(unit_index, first_person_interface->hands.index),
 							0.0f,
 							model_node_matrices,
 							NULL,
-							unit->object.outgoing_change_colors,
+							echo_armor_colors(unit_index, unit->object.outgoing_change_colors),
 							unit_functions,
 							lighting,
 							&render.camera.position,

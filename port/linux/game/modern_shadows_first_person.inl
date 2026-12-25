@@ -36,7 +36,7 @@ int modern_shadows_viewmodel(int hands, long *model_index, long *owner,
 		struct game_globals_first_person_interface const *interface;
 		if (!first->hands_node_remapping_table_valid || interfaces->count < 1) return 0;
 		interface = TAG_BLOCK_GET_ELEMENT(interfaces, 0, struct game_globals_first_person_interface);
-		*model_index = interface->hands.index;
+		*model_index = echo_armor_hands(unit_index, interface->hands.index);
 		remap = first->hands_node_remapping_table;
 	}
 	else

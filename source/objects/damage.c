@@ -139,6 +139,7 @@ symbols in this file:
 #include "units/bipeds.h"
 #include "units/units.h"
 #include "units/vehicles.h"
+#include "sprint.h" /* port: port/linux/game/sprint.c */
 #include "mcc_damage.h" /* port: port/linux/game/mcc_damage.c */
 #include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
 #include "server_team_switch.h" /* port: port/linux/game/server_team_switch.c */
@@ -2108,6 +2109,15 @@ void object_damage_update(
 				object->object.shield_vitality -= 0.00074074074f;
 				hud_tick_shield(player_index, 0.00074074074f);
 			}
+		}
+		/* port: a sprint holds the shield where it is, and the wait before it
+		recharges too (sprint.c) */
+		else if (object->object.shield_vitality < 1.f && sprint_unit_sprinting(object_index))
+		{
+			SET_FLAG(
+				object->object.damage_flags,
+				_object_shield_charging_bit,
+				FALSE);
 		}
 		else if (object->object.shield_vitality < 1.f)
 		{

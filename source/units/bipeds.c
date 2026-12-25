@@ -1803,7 +1803,8 @@ static boolean biped_jump(
 
 		jumped = TRUE;
 		jump_magnitude = definition->biped.jump_velocity;
-		if (biped->unit.player_index!=NONE)
+		/* port: nor does damage hold back a sprint's jump (sprint.c) */
+		if (biped->unit.player_index!=NONE && !sprint_unit_sprinting(biped_index))
 		{
 			struct game_globals_player_information *player_information =
 				TAG_BLOCK_GET_ELEMENT(
@@ -3599,6 +3600,9 @@ static void biped_update_moving(
 				{
 					stunned = TRUE;
 				}
+				/* port: damage does not slow a sprint (sprint.c) */
+				if (stunned && sprint_unit_sprinting(biped_index))
+					stunned = FALSE;
 
 				movement_base = stunned ? _unit_state_stunned_move_front :
 					_unit_state_move_front;
@@ -3790,9 +3794,10 @@ static void biped_update_moving(
 
 				crouch = biped->biped.crouch;
 				uncrouch = 1.f - crouch;
+				/* port: damage does not slow a sprint (sprint.c) */
 				stun_scale =
 					-(player_information->stun_movement_penalty *
-						biped->unit.body_stun - 1.f) *
+						(sprint_unit_sprinting(biped_index) ? 0.f : biped->unit.body_stun) - 1.f) *
 					body_stun_scale * movement_scale;
 				if (biped->unit.throttle.i <= 0.f)
 				{

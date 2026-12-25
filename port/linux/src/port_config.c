@@ -673,10 +673,32 @@ static const struct config_setting config_settings[] =
 		"Off uses installed maps and cached listings and previews." },
 	{ "game.sprint", _config_boolean, "true", "HALO_SPRINT", _environment_value, _platform_all,
 		"Echo Ops: hold controls.sprint while moving forward to run faster.\n"
-		"Firing, throwing, reloading, zooming and crouching stop it. It works\n"
+		"Firing, throwing, reloading, zooming and crouching stop it, and damage\n"
+		"does not slow it, but shields do not recharge meanwhile. It works\n"
 		"in campaign and split screen, not yet in network games." },
-	{ "game.sprint_speed", _config_real, "1.4", "HALO_SPRINT_SPEED", _environment_value, _platform_all,
+	{ "game.sprint_multiplier", _config_real, "1.1", "HALO_SPRINT_MULTIPLIER", _environment_value, _platform_all,
 		"How much faster than running a sprint is (1.0 to 2.0)." },
+	{ "armor.helmet", _config_string, "\"chief\"", "HALO_ARMOR_HELMET", _environment_value, _platform_all,
+		"Echo Ops: your Spartan's pieces, by the names of the files in a mod's\n"
+		"tags/characters/echo_ops/armor. The main menu's SPARTAN sets them." },
+	{ "armor.shoulder_left", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_LEFT", _environment_value, _platform_all,
+		"" },
+	{ "armor.shoulder_right", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_RIGHT", _environment_value, _platform_all,
+		"" },
+	{ "armor.chest", _config_string, "\"chief\"", "HALO_ARMOR_CHEST", _environment_value, _platform_all,
+		"" },
+	{ "armor.arms", _config_string, "\"chief\"", "HALO_ARMOR_ARMS", _environment_value, _platform_all,
+		"" },
+	{ "armor.legs", _config_string, "\"chief\"", "HALO_ARMOR_LEGS", _environment_value, _platform_all,
+		"" },
+	{ "armor.primary_color", _config_string, "\"#5E6B45\"", "HALO_ARMOR_PRIMARY_COLOR", _environment_value, _platform_all,
+		"The armor's colors, as \"#RRGGBB\"." },
+	{ "armor.secondary_color", _config_string, "\"#4D4D4D\"", "HALO_ARMOR_SECONDARY_COLOR", _environment_value, _platform_all,
+		"" },
+	{ "armor.visor_color", _config_string, "\"#F0A438\"", "HALO_ARMOR_VISOR_COLOR", _environment_value, _platform_all,
+		"" },
+	{ "armor.lights_color", _config_string, "\"#7FD8FF\"", "HALO_ARMOR_LIGHTS_COLOR", _environment_value, _platform_all,
+		"" },
 	{ "game.custom_edition", _config_boolean, "true", "HALO_CUSTOM_EDITION", _environment_value, _platform_all,
 		"Show Halo Custom Edition maps in the Custom Edition tab. Put maps\n"
 		"in custom_maps or one folder below it. Put any local copies of\n"

@@ -92,6 +92,7 @@ symbols in this file:
 #include "models/models.h"
 #include "structure_culling.h" /* port: port/linux/game/structure_culling.c */
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
+#include "echo_armor.h" /* port: port/linux/game/echo_armor.c */
 
 /* ---------- constants */
 
@@ -678,6 +679,8 @@ void render_frame(
 		render_nonplayer_frame(window, window_type);
 	}
 
+	/* port: the Spartan of the armor's menu (echo_armor.c) */
+	echo_armor_preview_draw();
 	halo_screen_ui_offset(TRUE);
 	progress_bar_eachframe();
 	halo_screen_ui_offset(FALSE);

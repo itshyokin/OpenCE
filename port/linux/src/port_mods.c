@@ -1027,6 +1027,32 @@ long port_mods_file_find(const char *tag_file, const char *map_name)
 	return found;
 }
 
+/* the next file after `after` (NONE: the first) whose tag's path begins with
+`folder`, of a mod that is played; -1 when there are no more */
+long port_mods_file_next(const char *folder, long after, const char *map_name)
+{
+	char key[MAXIMUM_PATH_LENGTH];
+	size_t length;
+	long index;
+
+	if (!folder || !key_make(folder, key, sizeof(key)))
+		return -1;
+	length = strlen(key);
+	for (index = after + 1; index < port_mods.file_count; index++)
+	{
+		const struct port_mod_file *file = &port_mods.files[index];
+
+		if (!strncmp(file->key, key, length) && mod_for_map(&port_mods.mods[file->mod], map_name))
+			return index;
+	}
+	return -1;
+}
+
+const char *port_mods_file_key(long file)
+{
+	return file >= 0 && file < port_mods.file_count ? port_mods.files[file].key : "";
+}
+
 long port_mods_file_sibling(long file, const char *extension)
 {
 	const struct port_mod_file *base;

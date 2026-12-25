@@ -3,7 +3,7 @@ SPRINT.C
 
 Echo Ops' sprint: a local player who holds controls.sprint, or its
 controller's crouch button with the stick all the way forward, runs forward
-faster (game.sprint, game.sprint_speed). Using a weapon, crouching or
+faster (game.sprint, game.sprint_multiplier). Using a weapon, crouching or
 zooming stops it.
 
 A model whose animation graph has "sprint rifle move-front" (or pistol, or
@@ -223,7 +223,7 @@ real sprint_movement_scale(
 	{
 		return 1.f;
 	}
-	speed = (real)config_real("game.sprint_speed");
+	speed = (real)config_real("game.sprint_multiplier");
 	/* (a setting that is no number runs) */
 	return speed >= SPRINT_MINIMUM_SPEED ? MIN(speed, SPRINT_MAXIMUM_SPEED) : 1.f;
 }

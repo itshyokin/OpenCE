@@ -55,6 +55,8 @@ static int model_caster(struct model const *m, real_matrix4x3 const *nodes, cons
 static int unshadowed_object(long owner,long object) {
  return owner==first.unit_index && (object==first.unit_index || object==first.weapon_index);
 }
+/* (no armor: echo_armor.c) */
+static long echo_armor_hands(long unit_index, long model_index) { (void)unit_index; return model_index; }
 #include "under_test.inc"
 int main(int argc,char **argv) {
  real_matrix4x3 nodes[64]; long index,owner; int n;

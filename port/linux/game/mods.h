@@ -41,6 +41,9 @@ unsigned long port_mods_scans(void);
 long port_mods_played(void);
 long port_mods_file_find(char const *tag_file, char const *map_name);
 long port_mods_file_sibling(long file, const char *extension);
+long port_mods_file_next(char const *folder, long after, char const *map_name);
+/* its path in the tags folder, lower case with backslashes */
+char const *port_mods_file_key(long file);
 int port_mods_file_stamp(long file, unsigned long *size, unsigned long stamp[2]);
 int port_mods_file_read(long file, unsigned long offset, void *buffer, unsigned long size);
 long port_mods_file_order(long file);
@@ -132,5 +135,20 @@ void mod_models_tags_unloaded(boolean give_back);
 /* (custom_edition_part_palette) the nodes a mod's part of a model of many
 nodes is drawn with, by its vertex buffer: their count, 0 for any other */
 short mod_models_part_palette(struct vertex_buffer const *vertex_buffer, byte const **nodes);
+/* (echo_armor.c) one model of every part of several of the mods' .gbxmodel
+files, whose vertices name nodes by the names that `base` has them by (or the
+first file, for no base: then the model has its nodes, and no markers). A
+shader's tag is what shader_tag gives for its name, NONE for a part that is
+not drawn. NULL with *reason when it cannot be made; it is the map's until
+mod_models_assembled_free or the map goes */
+struct model;
+struct model *mod_models_assemble(struct model const *base, long const *files, long file_count,
+	long (*shader_tag)(char const *name), char const **reason);
+void mod_models_assembled_free(struct model *model);
+/* whether the model's nodes are the file's, by their names in order; and
+where the file's stand (each in model space): how many, 0 for a bad file */
+boolean mod_models_nodes_are(struct model const *model, long file);
+struct real_matrix4x3;
+long mod_models_nodes_read(long file, struct real_matrix4x3 *nodes, long maximum);
 
 #endif

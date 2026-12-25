@@ -39,6 +39,7 @@
 #include "game/game_engine.h"
 #include "game/players.h"
 #include "map_loading.h"
+#include "echo_armor.h"
 #include "rasterizer/rasterizer_console_vars.h"
 
 extern void platform_log(char const *format, ...);
@@ -836,7 +837,7 @@ static int object_model_caster(long object_index, struct object_datum *object, i
 	if (definition->object.model.index == NONE) return 1;
 	camouflage = caster_camouflage(object_index, object, projected_root);
 	if (camouflage >= 1.f) return 1;
-	model = model_definition_get(definition->object.model.index);
+	model = model_definition_get(echo_armor_model(object_index, definition->object.model.index));
 	if (model->nodes.count < 0 || (unsigned long)model->nodes.count > object->object.node_matrices.size / sizeof(real_matrix4x3)) return 0;
 	object_function_values_for_render(object_index, values);
 	return model_caster(model, object_get_node_matrices(object_index), object->object.region_permutations,

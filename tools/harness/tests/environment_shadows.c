@@ -49,6 +49,8 @@ static int modern_environment_end(int complete,const float *camera,const float *
 static long sun_owner = NONE;
 static int sun_owns(long object) { return object == sun_owner; }
 #define model_flag_team_flags(definition,object) 0
+/* (no armor: echo_armor.c) */
+static long echo_armor_model(long unit_index, long model_index) { (void)unit_index; return model_index; }
 #include "under_test.inc"
 int main(int argc,char **argv) {
  real_matrix4x3 frame={{0}};float color[3]={.5f,.6f,.7f};int i,remaining;

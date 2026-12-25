@@ -264,6 +264,7 @@ struct mod_model
 	unsigned long stamp[2];
 	/* the definition it makes, and the blocks it has of its own */
 	struct model model;
+	struct model_node *nodes;
 	struct model_region *regions;
 	struct model_region_permutation *permutations;
 	struct model_geometry *geometries;
@@ -1205,6 +1206,8 @@ static void mod_model_free(
 		geometry_free(made->geometry, made->geometry_size, made->geometry_contiguous);
 	if (made->path)
 		free(made->path);
+	if (made->nodes)
+		free(made->nodes);
 	if (made->regions)
 		free(made->regions);
 	if (made->permutations)
@@ -1659,6 +1662,429 @@ refused:
 		mod_model_free(made);
 
 	return NULL;
+}
+
+/* ---------- a model of several files' parts */
+
+/* the file's nodes as a model's own: their default places are the file's */
+static boolean nodes_make(
+	struct mod_model *made,
+	struct model_file const *file)
+{
+	long index;
+
+	made->nodes = malloc((size_t)file->node_count * sizeof(*made->nodes) + 1);
+	if (!made->nodes)
+		return FALSE;
+	csmemset(made->nodes, 0, (size_t)file->node_count * sizeof(*made->nodes));
+	for (index = 0; index < file->node_count; index++)
+	{
+		byte const *element = file->bytes + file->nodes + (unsigned long)index * NODE_SIZE;
+		struct model_node *node = &made->nodes[index];
+		real_matrix4x3 matrix, inverse;
+
+		read_name(element, node->name);
+		node->next_sibling_node_index = mods_read_short(element + NODE_HIERARCHY_OFFSET);
+		node->first_child_node_index = mods_read_short(element + NODE_HIERARCHY_OFFSET + 2);
+		node->parent_node_index = mods_read_short(element + NODE_HIERARCHY_OFFSET + 4);
+		read_point(element + NODE_TRANSLATION_OFFSET, &node->default_translation);
+		read_quaternion(element + NODE_ROTATION_OFFSET, &node->default_rotation);
+		node->node_distance_from_parent = mods_read_real(element + NODE_DISTANCE_OFFSET);
+		if (node->parent_node_index >= index || !point_finite(&node->default_translation) ||
+			!quaternion_finite(&node->default_rotation))
+			return FALSE;
+		/* (from model space to the node's: its parent's, then its own) */
+		matrix4x3_from_point_and_quaternion(&matrix, &node->default_translation, &node->default_rotation);
+		matrix4x3_inverse(&matrix, &inverse);
+		if (node->parent_node_index >= 0)
+			matrix4x3_multiply(&inverse, &made->nodes[node->parent_node_index].runtime_default_inverse_matrix,
+				&node->runtime_default_inverse_matrix);
+		else
+			node->runtime_default_inverse_matrix = inverse;
+	}
+	made->model.nodes.count = file->node_count;
+	made->model.nodes.address = made->nodes;
+	return TRUE;
+}
+
+/* the model's node of each of the file's, by name; NONE for one it lacks */
+static void nodes_named(
+	struct model const *model,
+	struct model_file const *file,
+	short *nodes)
+{
+	long index, other;
+
+	for (index = 0; index < file->node_count; index++)
+	{
+		char name[TAG_STRING_LENGTH + 1];
+
+		read_name(file->bytes + file->nodes + (unsigned long)index * NODE_SIZE, name);
+		nodes[index] = NONE;
+		for (other = 0; other < model->nodes.count; other++)
+		{
+			if (!csstrcasecmp(TAG_BLOCK_GET_ELEMENT(&model->nodes, other, struct model_node)->name, name))
+				nodes[index] = (short)other;
+		}
+	}
+}
+
+#define MAXIMUM_ASSEMBLED_FILES 16
+
+static struct mod_model *assembled_new(
+	struct model const *base,
+	struct model_file *files,
+	long file_count,
+	long (*shader_tag)(char const *name),
+	struct model_vertex_uncompressed *scratch,
+	char const **reason)
+{
+	long vertex_size = rasterizer_geometry_get_vertex_size(_rasterizer_vertex_type_model_compressed);
+	long uncompressed_vertex_size = rasterizer_geometry_get_vertex_size(_rasterizer_vertex_type_model_uncompressed);
+	struct mod_model *made = malloc(sizeof(*made));
+	struct model_vertex_compressed *vertices;
+	unsigned long geometry_bytes = 0;
+	long part_total = 0, index, permutation_total = 0, next = 0;
+	word *strips;
+
+	*reason = "out of memory";
+	if (!made)
+		return NULL;
+	csmemset(made, 0, sizeof(*made));
+	made->tag_index = NONE;
+	made->file = NONE;
+	if (base)
+		made->model = *base;
+	else if (!nodes_make(made, &files[0]))
+		goto refused;
+	made->model.flags = 0;
+	csmemset(made->model.detail_cutoff_pixels, 0, sizeof(made->model.detail_cutoff_pixels));
+	made->model.base_map_scale.i = made->model.base_map_scale.j = 2.f;
+	for (index = 0; index < file_count; index++)
+	{
+		long part;
+
+		for (part = 0; part < files[index].part_count; part++)
+			geometry_bytes += (unsigned long)files[index].parts[part].vertex_count * (unsigned long)vertex_size +
+				(unsigned long)files[index].parts[part].strip_index_count * sizeof(word);
+		part_total += files[index].part_count;
+	}
+	*reason = "it has too many parts";
+	if (part_total < 1 || part_total > MAXIMUM_PARTS_PER_MODEL_GEOMETRY)
+		goto refused;
+
+	/* the base's regions and permutations (what the object chose among
+	them stays good), the first region's all drawing the whole model */
+	for (index = 0; base && index < base->regions.count; index++)
+		permutation_total += TAG_BLOCK_GET_ELEMENT(&base->regions, index, struct model_region)->permutations.count;
+	*reason = "out of memory";
+	made->regions = malloc((size_t)(base ? base->regions.count : 1) * sizeof(*made->regions) + 1);
+	made->permutations = malloc((size_t)(permutation_total + 1) * sizeof(*made->permutations));
+	made->geometries = malloc(sizeof(*made->geometries));
+	made->parts = malloc((size_t)part_total * sizeof(*made->parts));
+	made->palettes = malloc((size_t)part_total * sizeof(*made->palettes));
+	made->shaders = malloc(MAXIMUM_SHADERS_PER_MODEL * sizeof(*made->shaders));
+	made->geometry_size = geometry_bytes + 1;
+	made->geometry = geometry_allocate(made->geometry_size, &made->geometry_contiguous);
+	if (!made->regions || !made->permutations || !made->geometries || !made->parts || !made->palettes ||
+		!made->shaders || !made->geometry)
+		goto refused;
+	csmemset(made->parts, 0, (size_t)part_total * sizeof(*made->parts));
+	csmemset(made->geometries, 0, sizeof(*made->geometries));
+	if (base)
+	{
+		for (index = 0; index < base->regions.count; index++)
+		{
+			struct model_region const *region = TAG_BLOCK_GET_ELEMENT(&base->regions, index, struct model_region);
+			long permutation;
+
+			made->regions[index] = *region;
+			made->regions[index].permutations.address = made->permutations + next;
+			for (permutation = 0; permutation < region->permutations.count; permutation++)
+			{
+				long detail;
+
+				made->permutations[next] = *TAG_BLOCK_GET_ELEMENT(&region->permutations, permutation,
+					struct model_region_permutation);
+				for (detail = 0; detail < 5; detail++)
+					made->permutations[next].geometry_indices[detail] = index ? NONE : 0;
+				next++;
+			}
+		}
+	}
+	else
+	{
+		csmemset(made->regions, 0, sizeof(*made->regions));
+		csmemset(made->permutations, 0, sizeof(*made->permutations));
+		made->regions[0].permutations.count = 1;
+		made->regions[0].permutations.address = made->permutations;
+		made->model.regions.count = 1;
+	}
+	made->model.regions.address = made->regions;
+	made->model.regions.definition = NULL;
+
+	vertices = (struct model_vertex_compressed *)made->geometry;
+	/* (the strips after every vertex: 2 bytes each, so aligned) */
+	for (index = 0, next = 0; index < file_count; index++)
+	{
+		long part;
+
+		for (part = 0; part < files[index].part_count; part++)
+			next += files[index].parts[part].vertex_count;
+	}
+	strips = (word *)(vertices + next);
+	made->model.shaders.count = 0;
+	for (index = 0; index < file_count; index++)
+	{
+		struct model_file *file = &files[index];
+		short nodes[MAXIMUM_NODES_PER_MODEL];
+		short shaders[MAXIMUM_SHADERS_PER_MODEL];
+		long part_index, shader;
+
+		nodes_named(&made->model, file, nodes);
+		for (shader = 0; shader < file->shader_count; shader++)
+		{
+			long tag_index = shader_tag((char const *)file->bytes + file->shader_names[shader]);
+			long same;
+
+			for (same = 0; same < made->model.shaders.count && made->shaders[same].shader.index != tag_index; same++)
+			{
+			}
+			*reason = "it has too many shaders";
+			if (tag_index != NONE && same == made->model.shaders.count)
+			{
+				struct model_shader_reference *reference = &made->shaders[same];
+
+				if (same == MAXIMUM_SHADERS_PER_MODEL)
+					goto refused;
+				csmemset(reference, 0, sizeof(*reference));
+				reference->shader.group_tag = tag_get_group_tag(tag_index);
+				reference->shader.index = tag_index;
+				reference->shader.name = tag_get_name(tag_index);
+				reference->shader.name_length = (long)strlen(reference->shader.name);
+				made->model.shaders.count++;
+			}
+			shaders[shader] = tag_index == NONE ? NONE : (short)same;
+		}
+		for (part_index = 0; part_index < file->part_count; part_index++)
+		{
+			struct file_part const *source = &file->parts[part_index];
+			struct model_geometry_part *part = &made->parts[made->part_count];
+			struct mod_model_palette *palette = &made->palettes[made->part_count];
+			byte const *element = file->bytes + source->offset;
+			long vertex;
+
+			part->shader_index = shaders[mods_read_short(element + PART_SHADER_OFFSET)];
+			if (part->shader_index == NONE)
+				continue;
+			part_vertices_read(file, source, scratch);
+			*reason = "a part's vertex names a node that the model has not got";
+			for (vertex = 0; vertex < source->vertex_count; vertex++)
+			{
+				scratch[vertex].nodes[0] = nodes[scratch[vertex].nodes[0]];
+				scratch[vertex].nodes[1] = nodes[scratch[vertex].nodes[1]];
+				if (scratch[vertex].nodes[0] == NONE || scratch[vertex].nodes[1] == NONE)
+					goto refused;
+			}
+			part->previous_part_index = part->next_part_index = NONE;
+			read_point(element + PART_CENTROID_OFFSET, &part->centroid);
+			part_centroid_nodes(part, scratch, source->vertex_count, made->model.nodes.count);
+			*reason = "a part has vertices that name more nodes than a part is drawn with";
+			if (made->model.nodes.count >= RASTERIZER_MAXIMUM_NODES_PER_MODEL)
+			{
+				if (!part_palette_make(palette, scratch, source->vertex_count))
+					goto refused;
+				palette->vertex_buffer = &part->vertex_buffer;
+				made->palette_count = made->part_count + 1;
+			}
+			rasterizer_geometry_compress_vertices(_rasterizer_vertex_type_model_uncompressed, source->vertex_count,
+				vertices, source->vertex_count * vertex_size, scratch, source->vertex_count * uncompressed_vertex_size);
+			for (vertex = 0; vertex < source->strip_index_count; vertex++)
+				strips[vertex] = (word)mods_read_be16(file->bytes + source->strip + 2 * vertex);
+			made->part_count++;
+			*reason = "the renderer cannot make its buffers";
+			if (!rasterizer_vertex_buffer_new(&part->vertex_buffer, _rasterizer_vertex_type_model_compressed,
+					source->vertex_count, vertices, source->vertex_count * vertex_size) ||
+				!rasterizer_triangle_buffer_new(&part->triangle_buffer, _triangle_buffer_type_precompiled_strip,
+					source->strip_index_count - 2, strips))
+				goto refused;
+			vertices += source->vertex_count;
+			strips += source->strip_index_count;
+		}
+	}
+	made->model.shaders.address = made->shaders;
+	made->model.shaders.definition = NULL;
+	made->geometries[0].parts.count = made->part_count;
+	made->geometries[0].parts.address = made->parts;
+	made->model.geometries.count = 1;
+	made->model.geometries.address = made->geometries;
+	made->model.geometries.definition = NULL;
+	return made;
+
+refused:
+	mod_model_free(made);
+	return NULL;
+}
+
+struct model *mod_models_assemble(
+	struct model const *base,
+	long const *file_indices,
+	long file_count,
+	long (*shader_tag)(char const *name),
+	char const **reason)
+{
+	/* (large: what is found in each file) */
+	struct model_file *files = malloc(MAXIMUM_ASSEMBLED_FILES * sizeof(*files));
+	struct model_vertex_uncompressed *scratch =
+		malloc((size_t)MAXIMUM_VERTICES_PER_MODEL_GEOMETRY_PART * sizeof(*scratch));
+	struct mod_model *made = NULL;
+	long index;
+
+	*reason = "out of memory";
+	if (files)
+		csmemset(files, 0, MAXIMUM_ASSEMBLED_FILES * sizeof(*files));
+	if (files && scratch && file_count > 0 && file_count <= MAXIMUM_ASSEMBLED_FILES)
+	{
+		boolean sound = TRUE;
+
+		for (index = 0; sound && index < file_count; index++)
+		{
+			struct model_file *file = &files[index];
+			long part_room;
+
+			sound = FALSE;
+			file->bytes = mods_tag_file_read(file_indices[index], &file->size, reason);
+			if (!file->bytes)
+				break;
+			*reason = "it is not a .gbxmodel of the Halo Editing Kit's version";
+			if (file->size < MOD_TAG_FILE_HEADER_SIZE + MODEL_SIZE ||
+				!mods_tag_file_header_valid(file->bytes, GBXMODEL_GROUP_TAG, GBXMODEL_TAG_VERSION))
+				break;
+			file->gbxmodel = TRUE;
+			file->part_size = GBXMODEL_PART_SIZE;
+			part_room = model_file_part_count(file);
+			*reason = "a count of its blocks is past what the tool allows";
+			if (part_room == NONE || !(file->parts = malloc((size_t)part_room * sizeof(*file->parts) + 1)))
+				break;
+			sound = model_file_walk(file, reason) && parts_check(file, scratch, reason);
+		}
+		if (sound)
+			made = assembled_new(base, files, file_count, shader_tag, scratch, reason);
+	}
+	for (index = 0; files && index < MAXIMUM_ASSEMBLED_FILES; index++)
+	{
+		if (files[index].parts)
+			free(files[index].parts);
+		if (files[index].bytes)
+			free((void *)files[index].bytes);
+	}
+	if (files)
+		free(files);
+	if (scratch)
+		free(scratch);
+	if (!made)
+		return NULL;
+	made->next = mod_models_globals.models;
+	mod_models_globals.models = made;
+	return &made->model;
+}
+
+/* the file's nodes, as nodes_make has them; NULL for a bad file */
+static struct mod_model *file_nodes(
+	long file_index)
+{
+	struct model_file file;
+	struct mod_model *made = malloc(sizeof(*made));
+	char const *reason;
+
+	csmemset(&file, 0, sizeof(file));
+	if (made)
+		csmemset(made, 0, sizeof(*made));
+	file.bytes = file_index == NONE ? NULL : mods_tag_file_read(file_index, &file.size, &reason);
+	if (made && file.bytes && file.size >= MOD_TAG_FILE_HEADER_SIZE + MODEL_SIZE &&
+		mods_tag_file_header_valid(file.bytes, GBXMODEL_GROUP_TAG, GBXMODEL_TAG_VERSION))
+	{
+		file.gbxmodel = TRUE;
+		file.part_size = GBXMODEL_PART_SIZE;
+		file.parts = malloc((size_t)MAX(model_file_part_count(&file), 0) * sizeof(*file.parts) + 1);
+		if (file.parts && model_file_walk(&file, &reason))
+			nodes_make(made, &file);
+	}
+	if (file.parts)
+		free(file.parts);
+	if (file.bytes)
+		free((void *)file.bytes);
+	if (made && !made->model.nodes.count)
+	{
+		mod_model_free(made);
+		made = NULL;
+	}
+	return made;
+}
+
+boolean mod_models_nodes_are(
+	struct model const *model,
+	long file)
+{
+	static struct mod_model *kept;
+	static long kept_file = NONE;
+	static unsigned long kept_scans;
+	long index;
+
+	/* (asked of every model of a map) */
+	if (kept_file != file || kept_scans != port_mods_scans())
+	{
+		if (kept)
+			mod_model_free(kept);
+		kept = file_nodes(file);
+		kept_file = file;
+		kept_scans = port_mods_scans();
+	}
+	if (!kept || model->nodes.count != kept->model.nodes.count)
+		return FALSE;
+	for (index = 0; index < model->nodes.count; index++)
+	{
+		if (csstrcasecmp(TAG_BLOCK_GET_ELEMENT(&model->nodes, index, struct model_node)->name, kept->nodes[index].name))
+			return FALSE;
+	}
+	return TRUE;
+}
+
+long mod_models_nodes_read(
+	long file,
+	real_matrix4x3 *nodes,
+	long maximum)
+{
+	struct mod_model *made = file_nodes(file);
+	long index, count = 0;
+
+	if (made && made->model.nodes.count <= maximum)
+	{
+		count = made->model.nodes.count;
+		for (index = 0; index < count; index++)
+			matrix4x3_inverse(&made->nodes[index].runtime_default_inverse_matrix, &nodes[index]);
+	}
+	if (made)
+		mod_model_free(made);
+	return count;
+}
+
+void mod_models_assembled_free(
+	struct model *model)
+{
+	struct mod_model **link;
+
+	for (link = &mod_models_globals.models; model && *link; link = &(*link)->next)
+	{
+		struct mod_model *made = *link;
+
+		if (&made->model == model)
+		{
+			*link = made->next;
+			mod_model_free(made);
+			return;
+		}
+	}
 }
 
 /* the override of the model tag `tag_index` */

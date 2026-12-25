@@ -55,6 +55,14 @@ static char const *shader_name(void const *shader)
 	return NULL;
 }
 
+void echo_materials_shader_changed(void const *shader)
+{
+	unsigned long slot = ((unsigned long)shader >> 4) % MAXIMUM_ECHO_SHADERS;
+
+	if (echo_shaders[slot].shader == shader)
+		echo_shaders[slot].shader = NULL;
+}
+
 void echo_materials_draw_begin(struct shader const *shader, real const *camera, real const *colors)
 {
 	unsigned long slot = ((unsigned long)shader >> 4) % MAXIMUM_ECHO_SHADERS;

@@ -34,3 +34,40 @@ def test_the_lighting_models_are_the_same():
     listed = re.search(r"const MODELS=(.*?);", EDITOR).group(1)
     assert set(re.findall(r'\["(\w+)"', listed)) == models
     assert all('"%s"' % model in DOCS for model in models)
+
+
+ARMOR = (ROOT / "port/linux/game/echo_armor.c").read_text(encoding="utf-8")
+IMPORTER = (ROOT / "tools/echo_ops/armor_importer/Echo Ops Armor Importer.html").read_text(encoding="utf-8")
+
+
+def test_the_importer_writes_the_slots_that_the_game_reads():
+    slots = re.search(r"slot_names\[NUMBER_OF_SLOTS\] =\s*\{(.*?)\}", ARMOR, re.S).group(1)
+    slots = re.findall(r'"(\w+)"', slots)
+    assert len(slots) == 6
+    assert re.findall(r'\["(\w+)", "armor_', IMPORTER) == slots
+    folder = re.search(r'#define ARMOR_FOLDER "(.*?)"', ARMOR).group(1).replace("\\\\", "/")
+    assert 'const TO = "%s"' % folder in IMPORTER
+
+
+def test_the_armor_menu_has_every_row():
+    rows = re.search(r"_echo_armor_row_set = 0,(.*?)NUMBER_OF_ECHO_ARMOR_ROWS",
+                     (ROOT / "port/linux/game/echo_armor.h").read_text(encoding="utf-8"), re.S).group(1)
+    count = len(re.findall(r"_echo_armor_row_\w+", rows)) + 1
+    screen = (ROOT / "port/assets/menus/ce/main_menu.spartan.xml").read_text(encoding="utf-8")
+    assert [int(row) for row in re.findall(r'<widget name="main_menu/spartan/armor_row_(\d+)"', screen)] == list(range(count))
+
+
+def test_the_importer_writes_keys_that_materials_have():
+    written = set(re.findall(r"['\"`]([a-z_]+) = ", IMPORTER))
+    assert len(written) > 10
+    assert not written - game_keys()
+
+
+def test_a_sprint_holds_the_shield_and_ignores_stun():
+    damage = (ROOT / "source/objects/damage.c").read_text(encoding="utf-8")
+    bipeds = (ROOT / "source/units/bipeds.c").read_text(encoding="utf-8")
+    held = damage.index("shield_vitality < 1.f && sprint_unit_sprinting(object_index)")
+    assert held < damage.index("shield_recharge +=")
+    assert "sprint_unit_sprinting(biped_index) ? 0.f : biped->unit.body_stun" in bipeds
+    config = (ROOT / "port/linux/src/port_config.c").read_text(encoding="utf-8")
+    assert '"game.sprint_multiplier", _config_real, "1.1"' in config

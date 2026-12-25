@@ -27,6 +27,7 @@ jobs:
         run: |
           python tools/ci_build.py windows release
           cp "tools/echo_ops/material_editor/Echo Ops Material Editor.html" dist/halo-windows-release/
+          cp "tools/echo_ops/armor_importer/Echo Ops Armor Importer.html" dist/halo-windows-release/
       - uses: actions/upload-artifact@v4
         with:
           name: echo-ops-windows

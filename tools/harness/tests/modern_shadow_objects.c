@@ -63,6 +63,8 @@ static void object_get_render_bounding_sphere(long i,real_point3d *center,float 
 }
 static void render_interpolation_object_point(long i,real_point3d *center) {(void)i;(void)center;}
 #define model_flag_team_flags(definition,object) 0
+/* (no armor: echo_armor.c) */
+static long echo_armor_model(long unit_index, long model_index) { (void)unit_index; return model_index; }
 #include "under_test.inc"
 int main(int argc,char **argv) {
  real_point3d origin={0,0,0};long owners[2]={0,1};int i;

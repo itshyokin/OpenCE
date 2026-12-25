@@ -1257,7 +1257,8 @@ static void get_local_player_input_blob(
 						look_delta.yaw *= inverse_zoom;
 						look_delta.pitch *= inverse_zoom;
 					}
-					if (player->unit_index != NONE)
+					/* port: damage does not slow a sprint's turning (sprint.c) */
+					if (player->unit_index != NONE && !sprint_unit_sprinting(player->unit_index))
 					{
 						struct game_globals_player_information *player_information =
 							TAG_BLOCK_GET_ELEMENT(

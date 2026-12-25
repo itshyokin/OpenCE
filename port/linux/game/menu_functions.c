@@ -73,6 +73,7 @@ their handlers open opens.
 #include "cseries.h"
 #include "memory/byte_swapping.h"
 #include "lighting_menu.h"
+#include "echo_armor.h"
 #include "modern_shadows.h"
 #include "cseries/errors.h"
 
@@ -1572,6 +1573,80 @@ static boolean echo_playtest(short controller)
 	main_set_map_name(level);
 	main_defer_map_map_change();
 	return TRUE;
+}
+
+/* ---------- the main menu's SPARTAN: a row for each piece of the armor and
+each of its colors, whose arrows change it, and the Spartan beside them
+(echo_armor.c) */
+
+#define ARMOR_PREVIEW_X 420
+#define ARMOR_PREVIEW_Y 74
+#define ARMOR_PREVIEW_WIDTH 200
+#define ARMOR_PREVIEW_HEIGHT 328
+
+/* the armor's row that the widget is, or is in; NONE for none */
+static short armor_row(struct widget_instance *widget)
+{
+	for (; widget; widget = widget->parent)
+	{
+		if (!strncmp(widget->name, "armor_row_", 10))
+			return (short)atoi(widget->name + 10);
+	}
+	return NONE;
+}
+
+/* "port armor next" (right, A or a click) and "port armor previous" (left) */
+static boolean armor_step(struct widget_instance *widget, short direction)
+{
+	short row = armor_row(widget);
+
+	if (row == NONE || !echo_armor_row_step(row, direction))
+		return FALSE;
+	ui_play_audio_feedback_sound(SOUND_CURSOR);
+	return TRUE;
+}
+
+static void armor_words(struct widget_instance *row, char const *name, char const *words)
+{
+	wchar_t text[ROW_TEXT_LENGTH];
+	short index;
+
+	for (index = 0; index < ROW_TEXT_LENGTH - 1 && words[index]; index++)
+		text[index] = (byte)words[index];
+	text[index] = 0;
+	text_set(named(row, name, 0), text);
+}
+
+/* "port armor update" */
+static void armor_update(struct widget_instance *list)
+{
+	boolean available = echo_armor_available();
+	struct widget_instance *row, *none = named(list, "armor_none", 0);
+
+	if (none)
+		none->visible = !available;
+	for (row = list->child; row; row = row->next)
+	{
+		char const *label;
+		char value[ROW_TEXT_LENGTH];
+
+		if (strncmp(row->name, "armor_row_", 10))
+			continue;
+		row->visible = available;
+		row->animation.current_frame_index = (short)(row == list->focused_child);
+		if (!available)
+			continue;
+		echo_armor_row_text(armor_row(row), &label, value, sizeof(value));
+		armor_words(row, "armor_label", label);
+		armor_words(row, "armor_value", value);
+	}
+	if (available)
+	{
+		short focused = armor_row(list->focused_child);
+
+		echo_armor_preview(focused == NONE ? _echo_armor_row_set : focused, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y,
+			ARMOR_PREVIEW_WIDTH, ARMOR_PREVIEW_HEIGHT);
+	}
 }
 
 /* the difficulty menu: "difficulty item select" starts the game at the
@@ -11108,6 +11183,10 @@ boolean pc_menu_event_function_invoke(
 		{
 			return echo_playtest(event->controller_index);
 		}
+		else if (!strcmp(name, "port armor next") || !strcmp(name, "port armor previous"))
+		{
+			return armor_step(widget, (short)(!strcmp(name, "port armor next") ? 1 : -1));
+		}
 		else if (!strcmp(name, "port mods init") || !strcmp(name, "port mods close"))
 		{
 			return mods_screen_reset();
@@ -11473,6 +11552,8 @@ void pc_menu_game_data_function_invoke(
             (widget->parameters.list.selected_index==3 && !mcc_share_game_has_workshop()))
             focus_row(widget,mcc_share_game_can_download() ? 1 : steam ? 2 : mcc_share_game_has_workshop() ? 3 : 4);
     }
+	else if (!strcmp(name, "port armor update"))
+		armor_update(widget);
 	else if (!strcmp(name, "port mods update") && !menu_mods_community())
 		mods_update(widget);
 	else if (!strcmp(name, "color picker update"))
