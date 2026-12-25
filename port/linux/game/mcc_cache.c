@@ -8,6 +8,7 @@
 #include "mcc_cache.h"
 #include "mcc_identity.h"
 #include "mcc_maps.h"
+#include "mcc_menu.h"
 #include "mcc_runtime.h"
 #include "mcc_resources.h"
 #include "mcc_package.h"
@@ -164,6 +165,11 @@ static FILE *mcc_open_explain(char const *name, struct mcc_cache_source *source,
         !mcc_file_read(stream, 0, sizeof(header), header) ||
         (status=mcc_cache_identify(header, sizeof(header), (uint64_t)size, identity)) != MCC_CACHE_OK) {
         if (reason && reason_size) snprintf(reason,reason_size,"%s",mcc_status_explanation(status));
+        fclose(stream);
+        return NULL;
+    }
+    if ((identity->scenario_type==2)!=(mcc_menu_level(name)!=FALSE)) {
+        if (reason && reason_size) snprintf(reason,reason_size,"%s",mcc_status_explanation(MCC_CACHE_BAD_SCENARIO_TYPE));
         fclose(stream);
         return NULL;
     }
@@ -350,6 +356,7 @@ struct cache_file_tag_header *mcc_cache_tags_load(char const *name, void *header
             (unsigned long)runtime->report.problem_location);
         goto failed;
     }
+    mcc_resources_silence(runtime);
     problem = "Its MCC resources could not be selected. See debug.txt for the failing check.";
     if (!mcc_resources_select_paths(runtime,raw,
         mcc_validation_resources(runtime->level_name,resource_paths) ? resource_paths : NULL)) goto failed;

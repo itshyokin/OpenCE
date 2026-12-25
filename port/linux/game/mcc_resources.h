@@ -24,6 +24,8 @@ int mcc_resources_check_step(struct mcc_resource_check *check, uint32_t *checksu
  * entries mean the map does not use that resource kind. */
 int mcc_resources_check_paths(struct mcc_resource_check const *check, char paths[2][128]);
 void mcc_resources_check_end(struct mcc_resource_check *check);
+/* MCC's own Halo 1 maps (mcc_menu.c): no sounds.map to ask for */
+void mcc_resources_silence(struct mcc_runtime *runtime);
 int mcc_resources_select(struct mcc_runtime *runtime, void *raw);
 int mcc_resources_select_paths(struct mcc_runtime *runtime,void *raw,char const paths[2][128]);
 int mcc_resources_checksum(struct mcc_runtime *runtime, unsigned mask, uint32_t *checksum);

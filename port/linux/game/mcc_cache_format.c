@@ -83,7 +83,8 @@ enum mcc_cache_status mcc_cache_identify(void const *header, size_t header_bytes
     memcpy(v.name, h+0x20, 32);
     memcpy(v.build, h+0x40, 32);
     v.scenario_type = mcc_u16(h+0x60);
-    if (v.scenario_type > 1) return MCC_CACHE_BAD_SCENARIO_TYPE;
+    /* (2 is the menus' map, which only mcc_menu.c's level may be: mcc_cache.c) */
+    if (v.scenario_type > 2) return MCC_CACHE_BAD_SCENARIO_TYPE;
     v.flags = mcc_u16(h+0x68);
     v.checksum = mcc_u32(h+0x64);
     v.tag_data_offset = mcc_u32(h+0x10);

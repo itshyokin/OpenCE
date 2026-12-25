@@ -47,6 +47,7 @@ menu gets FRIENDLY FIRE too.
 #include "mcc_ui.h"
 #include "mcc_cache.h"
 #include "mcc_menu_preview.h"
+#include "mcc_menu.h"
 #include "custom_edition_cache.h"
 #include "networking/network_game_manager.h"
 #include "game/game_engine.h"
@@ -632,6 +633,15 @@ static long map_tag(long group_tag, char const *name, char const *file, long lin
 {
 	long index = tag_loaded(group_tag, name);
 
+	/* (MCC's menus' map has not got the Xbox's screen where three or four
+	players on one machine join: mcc_menu.c. It shows without those parts) */
+	if (index == NONE && !build.game_map && mcc_cache_tags_loaded())
+	{
+		if (group_tag == UI_WIDGET_DEFINITION_TAG)
+			index = tag_loaded(group_tag, "ui\\shell\\main_menu\\main_menu_list_ext_desc");
+		if (index != NONE || group_tag == BITMAP_GROUP_TAG)
+			return index;
+	}
 	/* (the choose team screen's prompts and button picture are a game map's: ui.map need not have them) */
 	if (index == NONE && !build.game_map && strcmp(name, "ui\\shell\\main_menu\\button_key_sm") &&
 		strcmp(name, "ui\\shell\\bitmaps\\menu_bkds"))
@@ -919,6 +929,15 @@ static long spinner_split(struct halo_menu_widget const *widget, boolean values,
 	return count;
 }
 
+/* whether the map's bitmap has the frame: MCC's menus' map (mcc_menu.c) has
+fewer of some than the Xbox's */
+static boolean map_frame_present(char const *name, long frame)
+{
+	long group_index = tag_loaded(BITMAP_GROUP_TAG, name);
+
+	return group_index != NONE && frame >= 0 && frame < bitmap_group_get(group_index)->bitmaps.count;
+}
+
 static void *bitmap_build(struct halo_menu_bitmap const *source, long tag_index)
 {
 	struct bitmap_group *group = allocate(sizeof(struct bitmap_group));
@@ -949,7 +968,8 @@ static void *bitmap_build(struct halo_menu_bitmap const *source, long tag_index)
 		/* (a frame of the map's: a copy of its bitmap, which the texture cache
 		loads from the map as its own; in a game map that has not got it,
 		nothing) */
-		if (data->map && build.game_map && tag_loaded(BITMAP_GROUP_TAG, data->map) == NONE)
+		if (data->map && (build.game_map ? tag_loaded(BITMAP_GROUP_TAG, data->map) == NONE :
+			mcc_cache_tags_loaded() && !map_frame_present(data->map, data->index)))
 		{
 			png = BLANK_PNG;
 			width = height = PLACEHOLDER_SIZE;
@@ -2707,14 +2727,14 @@ void menu_tags_loaded(
 	long widget_count, own_lists = 0, total, index;
 	boolean locale;
 
-	boolean game_map = strcmp(map_name, "ui") != 0;
+	boolean game_map = strcmp(map_name, "ui") != 0 && !mcc_menu_level(map_name);
 	boolean campaign = game_map && full_screen_campaign_map();
 	boolean coop = game_map && network_coop_campaign_map();
 	boolean pc_menus = menu_switch_pc_for_map(!game_map);
 
 	/* MCC owns its pause menus and uses these native Settings screens.
 	Do not patch embedded MCC campaign widgets. */
-	if (mcc_cache_tags_loaded())
+	if (game_map && mcc_cache_tags_loaded())
 	{
 		if (mcc_ui_settings_needed(map_name))
 		{

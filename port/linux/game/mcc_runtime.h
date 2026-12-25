@@ -25,6 +25,9 @@ struct mcc_runtime {
     void *audio;
     void *bitmaps;
     void *resources;
+    /* Echo Ops: MCC's own Halo 1 maps name a sounds.map that MCC does not
+     * ship (its sounds are in FMOD banks): their sounds are silent. */
+    int silent;
 };
 
 /* Only ranges actually loaded into tags are accessible here. BSP data is

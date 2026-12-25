@@ -265,6 +265,14 @@ int mcc_resources_select_paths(struct mcc_runtime *runtime,void *raw,char const 
     return 1;
 }
 
+void mcc_resources_silence(struct mcc_runtime *runtime)
+{
+    /* (mcc_menu.c's mcc_menu_stock_level, of a canonical name) */
+    if (strncmp(runtime->level_name,"mcc_maps\\_halo1\\",16) || !runtime->report.external_sound_count) return;
+    runtime->silent=1;
+    runtime->report.external_sound_count=0;
+}
+
 int mcc_resources_select(struct mcc_runtime *runtime,void *raw)
 {
     return mcc_resources_select_paths(runtime,raw,NULL);

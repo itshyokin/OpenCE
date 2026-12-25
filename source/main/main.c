@@ -408,6 +408,7 @@ symbols in this file:
 #include "custom_edition_cache.h" /* port: custom_edition_level_name */
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "mcc_main.h" /* port: port/linux/game/mcc_main.h */
+#include "mcc_menu.h" /* port: port/linux/game/mcc_menu.c */
 #include "custom_edition_maps.h" /* port: main_script_map_name, a Custom Edition campaign's maps */
 #include "view_fov.h" /* port: display.fov, before the projection and culling */
 #include "draw_distance.h" /* port: port/linux/game/draw_distance.c */
@@ -1996,12 +1997,14 @@ void main_load_ui_scenario(
 	boolean precache_resources)
 {
 	struct game_options options;
+	/* port: MCC's menus' map without the Xbox's (port/linux/game/mcc_menu.c) */
+	char const *ui_map_name = mcc_menu_map_name("levels\\ui\\ui");
 
-	game_precache_new_map("levels\\ui\\ui", TRUE);
+	game_precache_new_map(ui_map_name, TRUE);
 	match_assert("c:\\halo\\SOURCE\\main\\main.c", 1092,
 		!main_globals.main_menu_scenario_loaded);
 	game_options_new(&options);
-	csstrncpy(options.map_name, "levels\\ui\\ui", NUMBEROF(options.map_name) - 1);
+	csstrncpy(options.map_name, ui_map_name, NUMBEROF(options.map_name) - 1);
 	options.map_name[NUMBEROF(options.map_name) - 1] = 0;
 	game_precache_new_map(options.map_name, TRUE);
 	game_dispose_from_old_map();
@@ -2561,6 +2564,7 @@ static void main_won_map_private(
 void main_set_map_name(
 	char const *map_name)
 {
+	map_name = mcc_menu_campaign_level(map_name); /* port: MCC's copy of a level without the Xbox's */
 	main_globals.want_to_be_at_main_menu = FALSE;
 	csstrncpy(main_globals.soloplayer_map_name, map_name, NUMBEROF(main_globals.soloplayer_map_name) - 1);
 	main_globals.soloplayer_map_name[NUMBEROF(main_globals.soloplayer_map_name) - 1] = 0;

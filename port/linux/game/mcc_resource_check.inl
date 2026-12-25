@@ -169,6 +169,7 @@ struct mcc_resource_check *mcc_resources_check_begin_candidate(char const *name,
     check->runtime.source=*source;
     status=mcc_cache_load(source,raw,identity.tag_data_size,&check->runtime.report);
     if (status!=MCC_CACHE_OK) goto failed;
+    mcc_resources_silence(&check->runtime);
     memset(paths,0,sizeof(paths));
     if (candidates) {
         if (!candidates->count[0] && !mcc_resources_candidates(&check->runtime,raw,candidates)) goto failed;

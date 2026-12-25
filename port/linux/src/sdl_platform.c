@@ -167,6 +167,9 @@ static void data_check_maps(void)
 		config_string("debug.network_test")[0];
 
 	platform_maps_folder_check(&maps);
+	/* (Echo Ops: MCC's menus instead: port/linux/game/mcc_menu.c) */
+	if (platform_mcc_menu())
+		return;
 	snprintf(where, sizeof(where),
 		"Put the Xbox maps from your Halo: Combat Evolved disc image in %s/maps. Halo Custom Edition "
 		"maps go in a custom_maps folder beside it.",

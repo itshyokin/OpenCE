@@ -141,6 +141,7 @@ symbols in this file:
 #include "cache_file_formats.h" /* port: CUSTOM_EDITION_TAG_CACHE_BYTES */
 #include "map_share.h" /* port: port/linux/game/map_share.c */
 #include "mcc_share.h" /* port: port/linux/game/mcc_share.c */
+#include "mcc_menu.h" /* port: port/linux/game/mcc_menu.c */
 #ifdef HALO_ANDROID
 /* port: geometry the map holds and does not write, drawn on Android from
 GL buffers of its own (port/linux/src/d3d8_gl.c) */
@@ -1286,7 +1287,7 @@ long scenario_tags_load(
 			global_tag_count = cache_file_globals.tag_header->tag_count;
 			cache_file_globals.tags_loaded = TRUE;
 			menu_tags_loaded(scenario_name);
-			if (!mcc_pause_runtime_load())
+			if (!mcc_menu_level(scenario_name) && !mcc_pause_runtime_load())
 			{
 				scenario_tags_unload();
 				return NONE;

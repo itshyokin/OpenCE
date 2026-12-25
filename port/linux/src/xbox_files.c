@@ -118,6 +118,12 @@ const char *platform_data_root(void)
 			/* (a dedicated server asks nobody: it says what is missing and
 			stops, server_mode.c) */
 			if (!has_maps(root) && executable_directory[0] && !halo_server_mode() &&
+				steam_workshop_halo1_menu(executable, sizeof(executable)))
+			{
+				/* (Echo Ops: MCC's own maps do: platform_mcc_menu) */
+				snprintf(root, sizeof(root), "%s", executable_directory);
+			}
+			else if (!has_maps(root) && executable_directory[0] && !halo_server_mode() &&
 				platform_offer_game_data(executable_directory) &&
 				has_maps(executable_directory))
 			{
@@ -621,6 +627,24 @@ void platform_maps_folder_check(struct platform_maps_folder *maps)
 		maps->ui_version == MCC_MAP_VERSION ? _maps_folder_mcc :
 		!maps->ui_version ? _maps_folder_no_ui : _maps_folder_xbox;
 	maps->stray_pc_maps = pc_maps_in_maps(maps->stray_names, sizeof(maps->stray_names));
+}
+
+BOOL platform_mcc_menu(void)
+{
+	static int answer = -1;
+
+	if (answer < 0)
+	{
+		struct platform_maps_folder maps;
+		char path[1024];
+
+		platform_maps_folder_check(&maps);
+		platform_translate_path("d:\\mcc_maps\\_halo1\\ui.map", path, sizeof(path));
+		answer = maps.state != _maps_folder_xbox && map_file_version(path) == MCC_MAP_VERSION;
+		if (answer)
+			platform_log("no Xbox maps: the menus are the Master Chief Collection's (%s)", path);
+	}
+	return answer;
 }
 
 /* ---------- file handles */

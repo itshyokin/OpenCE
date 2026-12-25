@@ -135,6 +135,9 @@ struct platform_maps_folder
 	char stray_names[256];
 };
 void platform_maps_folder_check(struct platform_maps_folder *maps);
+/* whether the game starts from the menus' map of the installed MCC: when
+the maps folder is not the Xbox maps and MCC's is there */
+BOOL platform_mcc_menu(void);
 /* asks the player, in a box of its own that waits for the answer (before
 the window opens, or between frames), with `count` buttons (3 at most: Android's),
 `default_index` Enter's and Escape's: the index of the one chosen, or -1

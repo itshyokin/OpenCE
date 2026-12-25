@@ -96,6 +96,9 @@ if no scanned map belongs to that id */
 int steam_workshop_package_folder(const char *item_id, char *folder, unsigned long size);
 /* Resolve an MCC-relative package/shared resource in place; zero keeps the existing path.
 Explicit local packages/files and beside-level resources retain precedence. */
+/* the menus' map of the Halo 1 in the installed MCC (Echo Ops starts from it
+when there are no Xbox maps: port/linux/game/mcc_menu.c) */
+int steam_workshop_halo1_menu(char *path, unsigned long size);
 int steam_workshop_resource_path(const char *request, const char *maps, char *path, unsigned long size);
 /* Test for one of MCC's three Custom Edition resources or open it for
 reading. Neither the loader nor the sender can supply a host path. */

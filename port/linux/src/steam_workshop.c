@@ -641,6 +641,33 @@ int steam_workshop_package_folder(const char *item_id, char *folder, unsigned lo
 	return 1;
 }
 
+#define HALO1_FOLDER "_halo1/"
+
+/* a map or resource of the installed MCC's own Halo 1 (halo1/maps) */
+static int installed_halo1_file(const char *file, char *path, unsigned long size)
+{
+	char (*paths)[STEAM_WORKSHOP_PATH_SIZE];
+	char folder[STEAM_WORKSHOP_PATH_SIZE];
+	int count, library, result = 0;
+
+	paths = malloc(sizeof(*paths) * 2 * STEAM_WORKSHOP_MAXIMUM_LIBRARIES);
+	if (!paths)
+		return 0;
+	count = libraries(paths, 2 * STEAM_WORKSHOP_MAXIMUM_LIBRARIES);
+	for (library = 0; library < count && !result; library++)
+	{
+		result = resolve(paths[library], MCC_MAPS, folder, sizeof(folder)) &&
+			resolve(folder, file, path, size);
+	}
+	free(paths);
+	return result;
+}
+
+int steam_workshop_halo1_menu(char *path, unsigned long size)
+{
+	return discovery_enabled() && installed_halo1_file("ui.map", path, size) && is_file(path);
+}
+
 /* Only the two resource names in MCC package/shared namespaces are redirected.
  * Keep validation, complete-reference matching and fingerprints in mcc_resources.c. */
 int steam_workshop_resource_path(const char *request, const char *maps, char *path, unsigned long size)
@@ -661,6 +688,14 @@ int steam_workshop_resource_path(const char *request, const char *maps, char *pa
 		relative[index] = c == '\\' ? '/' : c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
 	}
 	relative[index] = 0;
+	/* Echo Ops: MCC's own maps, as the package _halo1 (a folder of that name
+	in mcc_maps wins) */
+	if (!strncmp(relative, HALO1_FOLDER, sizeof(HALO1_FOLDER) - 1))
+	{
+		if (strchr(relative + sizeof(HALO1_FOLDER) - 1, '/') || resolve(maps, relative, found, sizeof(found)))
+			return 0;
+		return installed_halo1_file(relative + sizeof(HALO1_FOLDER) - 1, path, size);
+	}
 	separator = strrchr(relative, '/');
 	if (!separator || (strcmp(separator + 1, "bitmaps.map") && strcmp(separator + 1, "sounds.map")))
 		return 0;

@@ -254,6 +254,12 @@ int mcc_audio_prepare(struct mcc_runtime *runtime)
                 permutation->unknown3=entry[3];
                 permutation->samples.address=NULL;
                 permutation->sample_buffer_size=0;
+                if (external && runtime->silent) {
+                    permutation->samples.size=0;
+                    permutation->samples.file_offset=0;
+                    permutation->samples.pad&=~1;
+                    permutation->compression=1;
+                }
                 if (!permutation->samples.size) continue;
                 stage="nonempty sound has unspecified sample rate";
                 if (sound->sample_rate==NONE) goto failed;

@@ -11,6 +11,7 @@ list, loader, resource directory or display index is used here.
 #include "errors.h"
 #include "mcc_cache_format.h"
 #include "mcc_maps.h"
+#include "mcc_menu.h"
 #include "mcc_menu_preview.h"
 #include "mcc_cache.h"
 #include "mcc_identity.h"
@@ -135,6 +136,7 @@ static boolean mcc_map_read(struct mcc_menu_map *map, char const *canonical)
 	snprintf(map->level_name, sizeof(map->level_name), "%s%s", MCC_MAPS_LEVEL_PREFIX, name);
 	if (mcc_workshop_local_item(map->level_name, &item))
 		strcpy(map->item_id, item.id);
+	if (identity.scenario_type > 1) return FALSE;
 	map->campaign = identity.scenario_type == 0;
 	display = strrchr(name, '\\');
 	display = display ? display + 1 : name;
@@ -423,6 +425,7 @@ static void mcc_maps_scan(void)
     mcc_menu_catalog.scanned=TRUE;
     mcc_menu_catalog.count=0;
     mcc_maps_scan_directory("",FALSE);
+    for (i=0;mcc_menu_multiplayer_map(i)!=NULL;i++) mcc_map_register(mcc_menu_multiplayer_map(i));
     /* The subscribed Steam Workshop items: each map is the level mcc_maps\<item id>\<map name>. */
     for (i=0;i<steam_workshop_count();i++) {
         struct steam_workshop_map const *item=steam_workshop_map(i);
@@ -440,6 +443,7 @@ int mcc_maps_next_mission(char const *level_name, char next[64])
 	short index, target;
 	struct mcc_menu_map const *map;
 	next[0] = 0;
+	if (mcc_menu_stock_level(level_name)) return mcc_menu_next_level(level_name, next);
 	if (!config_boolean("game.mcc_campaigns")) return 0;
 	index = mcc_maps_find(level_name);
 	if (index == NONE) return 0;
