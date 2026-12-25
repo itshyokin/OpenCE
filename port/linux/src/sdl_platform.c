@@ -191,6 +191,13 @@ static void data_check_maps(void)
 			"start the game.",
 			maps.ui_version == 609 ? "Halo PC (Custom Edition)" : "Halo PC", where);
 		break;
+	case _maps_folder_mcc:
+		snprintf(message, sizeof(message),
+			"The maps folder holds the Master Chief Collection's maps, not the original Xbox maps.\n\n%s\n\n"
+			"To copy the Xbox maps out of your disc image, move this maps folder aside and start the "
+			"game. Maps from your installed Collection are found by themselves.",
+			where);
+		break;
 	default:
 		snprintf(message, sizeof(message),
 			"Halo's Xbox maps were not found: %s/maps has no ui.map.\n\n%s\n\n"

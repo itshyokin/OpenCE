@@ -517,6 +517,8 @@ enum
 	/* (Halo PC's: retail's, and Custom Edition's) */
 	HALO_PC_MAP_VERSION = 7,
 	CUSTOM_EDITION_MAP_VERSION = 609,
+	/* the Master Chief Collection's (mcc_cache_format.h, MCC_CACHE_VERSION) */
+	MCC_MAP_VERSION = 13,
 };
 
 /* a map file's cache version, by its header; 0 if it is not a cache file */
@@ -616,6 +618,7 @@ void platform_maps_folder_check(struct platform_maps_folder *maps)
 	platform_translate_path("d:\\maps\\ui.map", path, sizeof(path));
 	maps->ui_version = map_file_version(path);
 	maps->state = map_version_is_pc(maps->ui_version) ? _maps_folder_halo_pc :
+		maps->ui_version == MCC_MAP_VERSION ? _maps_folder_mcc :
 		!maps->ui_version ? _maps_folder_no_ui : _maps_folder_xbox;
 	maps->stray_pc_maps = pc_maps_in_maps(maps->stray_names, sizeof(maps->stray_names));
 }

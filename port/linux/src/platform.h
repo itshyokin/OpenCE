@@ -117,6 +117,8 @@ enum
 	_maps_folder_xbox,
 	/* its ui.map is Halo PC's (retail's, version 7, or Custom Edition's, 609) */
 	_maps_folder_halo_pc,
+	/* Halo: The Master Chief Collection's */
+	_maps_folder_mcc,
 	/* it has no ui.map (or one that is not a map) */
 	_maps_folder_no_ui,
 };
