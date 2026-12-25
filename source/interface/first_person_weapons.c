@@ -125,6 +125,7 @@ symbols in this file:
 #include "sound/game_sound.h"
 #include "sound/sound_manager.h"
 #include "units/units.h"
+#include "sprint.h" /* port: port/linux/game/sprint.c */
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
 #include "viewmodel_shield.h" /* port: port/linux/game/viewmodel_shield.c */
 
@@ -1464,6 +1465,37 @@ static void first_person_weapon_build_node_matrices(
 			&render.camera.position,
 			&render.camera.forward,
 			&render.camera.up);
+		/* port: sprinting turns the weapon and the hands (sprint.c), about the
+		right wrist */
+		{
+			short node_count= (short)MIN(animation_graph->nodes.count, MAXIMUM_NODES_PER_ANIMATION);
+			short wrist_index;
+
+			for (wrist_index= 0; wrist_index<node_count; wrist_index++)
+			{
+				if (!strcmp(
+					TAG_BLOCK_GET_ELEMENT(&animation_graph->nodes, wrist_index, struct animation_graph_node)->name,
+					"frame r wriste"))
+				{
+					break;
+				}
+			}
+			if (wrist_index<node_count)
+			{
+				real_point3d wrist= first_person_weapon->node_matrices[wrist_index].position;
+
+				sprint_first_person_pose(
+					local_player_index,
+					first_person_weapon->unit_index,
+					first_person_weapon->weapon_index,
+					first_person_weapon->state==_first_person_weapon_state_idle ||
+						first_person_weapon->state==_first_person_weapon_state_posing,
+					&render.camera,
+					&wrist,
+					first_person_weapon->node_matrices,
+					node_count);
+			}
+		}
 		/* the pose between the last two ticks (render_interpolation.c) */
 		/* port: no more nodes than the weapon's matrices hold (a map's count);
 		the weapon and its graph tell its poses from another weapon's */

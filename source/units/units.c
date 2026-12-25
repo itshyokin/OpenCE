@@ -699,6 +699,7 @@ symbols in this file:
 #include "coop_scripts.h" /* port: port/linux/game/coop_scripts.c */
 #include "coop_enemies.h" /* port: port/linux/game/coop_enemies.c */
 #include "mcc_grenades.h" /* port: port/linux/game/mcc_grenades.h */
+#include "sprint.h" /* port: port/linux/game/sprint.c */
 
 /* port: the control and animation impulses the host's actors give their
 units go to the clients' copies (port/linux/game/network_actors.c) */
@@ -10656,7 +10657,10 @@ static boolean unit_animation_set_state(
 	result = TRUE;
 
 	if (old_state_is_none ||
-		new_state != unit->unit.animation.state)
+		new_state != unit->unit.animation.state ||
+		/* port: a sprint begins or ends in the run (sprint.c) */
+		(new_state == _unit_state_move_front &&
+		sprint_animation_outdated(unit_index, unit_definition->object.animation_graph.index, weapon_class->label)))
 	{
 		short animation_index;
 		short weapon_class_animation_index = NONE;
@@ -10818,6 +10822,15 @@ static boolean unit_animation_set_state(
 			{
 				animation_index = NONE;
 			}
+		}
+
+		if (new_state == _unit_state_move_front) /* port: sprint.c */
+		{
+			animation_index = sprint_animation_index(
+				unit_index,
+				unit_definition->object.animation_graph.index,
+				weapon_class->label,
+				animation_index);
 		}
 
 		if (debug_unit_animations &&

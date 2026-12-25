@@ -1,0 +1,17 @@
+# Echo Ops sprint
+
+Hold `controls.sprint` (Left Shift) while moving forward, or press a
+controller's crouch button with the stick all the way forward. `game.sprint`
+turns it off, and `game.sprint_speed` is how much faster than running it is.
+Local games only: a player's input in a network game has no room for it.
+
+- Firing, throwing, reloading, zooming and crouching stop it. A weapon takes
+  four ticks to come up before it fires, and a tap of the trigger in that time
+  is kept. A sprint goes on through the air.
+- **The body.** A model runs with its animation graph's `sprint rifle
+  move-front`, `sprint pistol move-front` or `sprint missile move-front`, for
+  what it holds. The names are looked up as they are: a graph need not list
+  them anywhere else. A graph without them runs faster with its usual run.
+- **First person.** The weapon and the hands turn as one piece about the right
+  wrist (`frame r wriste`), so every weapon sprints with the animations that it
+  has. The pose's numbers are at the top of `port/linux/game/sprint.c`.

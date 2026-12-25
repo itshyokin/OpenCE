@@ -45,6 +45,7 @@ CHIEF = any(os.path.exists(os.path.join(s, 'characters/echo_ops/chief/chief.bipe
 if CHIEF:
     copy('globals/globals.globals')
     edit('globals/globals.globals', '-S', 'player_information[0].unit', r'characters\echo_ops\chief\chief.biped')
+    edit('globals/globals.globals', '-S', 'first_person_interface[0].first_person_hands', r'characters\echo_ops\chief\fp\fp.gbxmodel')
 
 o = Ops()
 o.add('player_starting_profile', 1)
