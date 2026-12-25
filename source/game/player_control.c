@@ -1440,13 +1440,12 @@ static void get_local_player_input_blob(
 					}
 				}
 
-				/* port: Echo Ops' sprint (port/linux/game/sprint.c): the button
-				that sprints does not crouch in the air */
-				if (sprint_control_update(gamepad_index, player->unit_index,
-					effective_buttons[_button_crouch] != 0))
-				{
-					SET_FLAG(input->unit_control_flags, _unit_control_crouch_modifier_bit, FALSE);
-				}
+				/* port: Echo Ops' sprint (port/linux/game/sprint.c): a tap of
+				the crouch button sprints. Held, it crouches with the stick all
+				the way over too, which the Xbox's does not */
+				SET_FLAG(input->unit_control_flags, _unit_control_crouch_modifier_bit,
+					sprint_control_update(gamepad_index, player->unit_index, effective_buttons[_button_crouch] != 0,
+						&input->throttle, TEST_FLAG(input->unit_control_flags, _unit_control_crouch_modifier_bit)));
 
 				/* port: a weapon that sprinted comes up before it fires (sprint.c) */
 				if (sprint_fire_waits(gamepad_index, player->unit_index,

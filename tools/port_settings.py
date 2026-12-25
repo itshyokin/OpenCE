@@ -158,6 +158,13 @@ SCREENS = {
              [("DEFAULT", "0"), ("SWAP TRIGGERS", "1"), ("SWAP A, L TRIGGER", "2"), ("SWAP B, L TRIGGER", "3"),
               ("SWAP B, R STICK", "4"), ("BUMPER JUMPER", "5"), ("FISHSTICKS", "6"), ("RECON", "7")],
              "Which of the controller's buttons does what (not\nthe keyboard's: Controls Setup sets those).", None),
+            ("MCC LAYOUT:", "input.controller_layout",
+             [("OFF", "classic"), ("UNI. RECON", "universal_recon"), ("RECLAIMER", "universal_reclaimer"),
+              ("ZOOM & SHOOT", "universal_zoom_and_shoot"), ("BUMP & JUMP", "universal_bump_and_jump"),
+              ("UNI. GREEN", "universal_green_thumbs"), ("CE DEFAULT", "mcc_default"),
+              ("CE BUMPER", "mcc_bumper_jumper"), ("CE BOXER", "mcc_boxer"), ("CE GREEN", "mcc_green_thumbs"),
+              ("CE RECON", "mcc_recon"), ("CE HERO", "mcc_hero")],
+             "MCC's buttons, instead of Button Layout's: the\nUniversal layouts first, then Halo: CE's own.", None),
             ("STICK LAYOUT:", "profile.joystick_preset",
              [("DEFAULT", "0"), ("SOUTHPAW", "1"), ("LEGACY", "2"), ("LEGACY SOUTHPAW", "3")],
              "Which stick moves and which looks.", None),
@@ -235,10 +242,10 @@ SCREENS["gamepad_setup"]["categories"] = SCREENS["gamepad_setup"].get("categorie
     ("STICK DEAD ZONES", "gamepad_setup/dead_zones",
      "How far each stick moves before it does\nanything."),
 ]
-# (eleven places: a 25px step, as Server Setup's 24, puts the last at 323, so
+# (twelve places: a 23px step, near Server Setup's 24, puts the last at 326, so
 # that the help's two lines go below it as Video Setup's do, clear of the
 # buttons, 414; at 27 the last would be in the help)
-SCREENS["gamepad_setup"].update({"spacing": 25, "help_top": 358, "help_height": 54})
+SCREENS["gamepad_setup"].update({"spacing": 23, "help_top": 358, "help_height": 54})
 SCREENS["gamepad_setup/dead_zones"] = {
     "screen": "dead_zone_settings_screen", "header": SCREENS["gamepad_setup"]["header"], "spacing": 30,
     "rows": [

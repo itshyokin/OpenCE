@@ -1,11 +1,17 @@
 # Echo Ops armor
 
 SPARTAN in the main menu chooses what your Spartan wears: a male or female body,
-a helmet, each
-shoulder, a chest, arms and legs, and the primary, secondary, visor and lights
-colors. Left and right change a row, FULL SET changes every piece at once, and
-the Spartan beside the list wears it. The choice is kept in `config.toml`'s
-`[armor]`, where a color can be any `"#RRGGBB"`.
+a helmet, each shoulder, a chest, and the primary, secondary, visor and techsuit
+colors. A on a row (or a click) opens every choice it has, the pieces as pictures
+in your colors and the colors as swatches; the Spartan beside them tries on the
+one that is pointed at, A keeps it and B goes back. Left and right change a row
+without opening it. The choice is kept in `config.toml`'s `[armor]`, where a color
+can be any `"#RRGGBB"`.
+
+The arms and legs are always the default set's, Halo 4's Mark VI (its files are
+`chief`), or for the female body, which it has no pieces for, the multiplayer
+one's (`mjolnir`). The lights are off. TECHSUIT COLOR paints the panels of the suit under the armor;
+NONE leaves them black like the rest of it.
 
 Local players wear it in third person, in their shadow and in first person, on
 every level whose player has the bones that the pieces are for (Blood Canyon's

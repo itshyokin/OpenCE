@@ -1,7 +1,9 @@
 # Echo Ops sprint
 
-Hold `controls.sprint` (Left Shift) while moving forward, or press a
-controller's crouch button with the stick all the way forward. `game.sprint`
+Hold `controls.sprint` (Left Shift) while moving forward, or tap a controller's
+crouch button with the stick all the way forward: the sprint then lasts until the
+stick is let go or something stops it. Holding the button crouches, at any speed.
+With a layout whose left stick click does nothing else, that sprints too. `game.sprint`
 turns it off, and `game.sprint_multiplier` is how much faster than running it is.
 Local games only: a player's input in a network game has no room for it.
 

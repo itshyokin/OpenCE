@@ -7,11 +7,14 @@ Echo Ops' sprint (sprint.c).
 #ifndef SPRINT_H
 #define SPRINT_H
 
-/* each input update of a local player: whether it asks to sprint (the
-keyboard's controls.sprint, or its controller's crouch button, which does
-not crouch a player whose stick is all the way over). Whether that button is
-a sprint's, which goes on in the air instead of crouching there */
-boolean sprint_control_update(short controller_index, long unit_index, boolean crouch_button_held);
+/* each input update of a local player, how far its stick is over (forward and
+left): starts and ends its sprint (the keyboard's controls.sprint, a tap of
+its controller's crouch button with the stick all the way forward, or a
+layout's button of its own). Whether the player crouches, given whether it
+would: not while the button may yet be a tap, and with the stick all the way
+over too */
+boolean sprint_control_update(short controller_index, long unit_index, boolean crouch_button_held,
+	real_vector2d const *throttle, boolean crouching);
 /* whether a local player's fire button waits for the weapon to come up from a
 sprint, which it ends */
 boolean sprint_fire_waits(short controller_index, long unit_index, boolean fire_button_held);

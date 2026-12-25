@@ -1,10 +1,12 @@
 /*
 SPRINT.C
 
-Echo Ops' sprint: a local player who holds controls.sprint, or its
-controller's crouch button with the stick all the way forward, runs forward
-faster (game.sprint, game.sprint_multiplier). Using a weapon, crouching or
-zooming stops it.
+Echo Ops' sprint: a local player who holds controls.sprint runs forward faster
+(game.sprint, game.sprint_multiplier). On a controller, a tap of the crouch
+button with the stick all the way forward starts it, and it goes on until the
+stick is let go; held longer, the button crouches as ever. A layout that does
+not use the left stick's button (MCC's, of Halo 4's kind) sprints with that.
+Using a weapon, crouching or zooming stops it.
 
 A model whose animation graph has "sprint rifle move-front" (or pistol, or
 missile, for what the hands hold) runs with it. In first person the weapon
@@ -31,6 +33,7 @@ the sprint.
 #include "units/units.h"
 #include "units/bipeds.h"
 #include "halo_keyboard.h"
+#include "controller_remap.h"
 #include <math.h>
 #include <string.h>
 
@@ -81,6 +84,11 @@ in world units: how the weapon is held, and how far each step swings it */
 /* when the weapon is wanted at once */
 #define SPRINT_POSE_TICKS_CUT 3
 
+/* how long a crouch button is held, in ticks, to be crouching and no tap */
+#define SPRINT_TAP_TICKS 5
+/* the stick is all the way over (player_control.c's) */
+#define SPRINT_FULL_THROTTLE 0.98f
+
 /* how long a weapon that sprinted takes to come up and fire */
 #define SPRINT_FIRE_TICKS 4
 
@@ -110,8 +118,16 @@ static struct sprint_fire sprint_fires[MAXIMUM_GAMEPADS] = { { NONE }, { NONE },
 /* the unit each local player asks to sprint, NONE for none */
 static long sprint_unit_indices[MAXIMUM_GAMEPADS] = { NONE, NONE, NONE, NONE };
 
-/* whether each controller's crouch button is held since a sprint on the ground */
-static boolean sprint_buttons[MAXIMUM_GAMEPADS];
+/* each controller's sprint */
+static struct
+{
+	long unit_index;
+	long press_time;
+	boolean crouch_held;
+	boolean sprint_held;
+	boolean waiting; /* the crouch button is down, and may be a tap */
+	boolean sprinting; /* started, and goes on by itself */
+} sprint_pads[MAXIMUM_GAMEPADS];
 
 /* ---------- private prototypes */
 
@@ -122,20 +138,56 @@ static boolean sprint_unit_airborne(long unit_index);
 boolean sprint_control_update(
 	short controller_index,
 	long unit_index,
-	boolean crouch_button_held)
+	boolean crouch_button_held,
+	real_vector2d const *throttle,
+	boolean crouching)
 {
-	boolean wanted;
+	boolean full = throttle->i >= SPRINT_MINIMUM_THROTTLE &&
+		throttle->i * throttle->i + throttle->j * throttle->j >= SPRINT_FULL_THROTTLE * SPRINT_FULL_THROTTLE;
+	boolean button = controller_remap_sprint_held(controller_index) != 0;
+	long time = game_time_get();
+	boolean pressed;
 
-	if (controller_index < 0 || controller_index >= MAXIMUM_GAMEPADS)
-		return FALSE;
-	wanted = crouch_button_held ||
-		TEST_FLAG(halo_keyboard_actions(controller_index), HALO_KEYBOARD_SPRINT);
-	sprint_unit_indices[controller_index] = wanted ? unit_index : NONE;
-	if (!crouch_button_held)
-		sprint_buttons[controller_index] = FALSE;
-	else if (!sprint_unit_airborne(unit_index) && sprint_unit_sprinting(unit_index))
-		sprint_buttons[controller_index] = TRUE;
-	return sprint_buttons[controller_index];
+	if (controller_index < 0 || controller_index >= MAXIMUM_GAMEPADS || unit_index == NONE ||
+		!config_boolean("game.sprint") || game_connection() != _game_connection_local)
+	{
+		return crouching;
+	}
+	if (sprint_pads[controller_index].unit_index != unit_index || time < sprint_pads[controller_index].press_time)
+	{
+		memset(&sprint_pads[controller_index], 0, sizeof(sprint_pads[controller_index]));
+		sprint_pads[controller_index].unit_index = unit_index;
+		/* (a button held since before is no tap) */
+		sprint_pads[controller_index].crouch_held = crouch_button_held;
+		sprint_pads[controller_index].sprint_held = button;
+	}
+	pressed = crouch_button_held && !sprint_pads[controller_index].crouch_held;
+	if (pressed && full && !sprint_pads[controller_index].sprinting && !sprint_unit_airborne(unit_index))
+	{
+		sprint_pads[controller_index].waiting = TRUE;
+		sprint_pads[controller_index].press_time = time;
+	}
+	if (sprint_pads[controller_index].waiting)
+	{
+		if (!crouch_button_held)
+			sprint_pads[controller_index].sprinting = TRUE;
+		if (!crouch_button_held || time - sprint_pads[controller_index].press_time >= SPRINT_TAP_TICKS)
+			sprint_pads[controller_index].waiting = FALSE;
+	}
+	if (button && !sprint_pads[controller_index].sprint_held)
+		sprint_pads[controller_index].sprinting = TRUE;
+	/* the stick let go, a crouch, or what no one can do and sprint */
+	if (throttle->i < SPRINT_MINIMUM_THROTTLE || pressed ||
+		(unit_get(unit_index)->unit.control_flags & SPRINT_STOPPING_CONTROLS) ||
+		unit_get(unit_index)->unit.current_zoom_level != NONE)
+	{
+		sprint_pads[controller_index].sprinting = FALSE;
+	}
+	sprint_pads[controller_index].crouch_held = crouch_button_held;
+	sprint_pads[controller_index].sprint_held = button;
+	sprint_unit_indices[controller_index] = sprint_pads[controller_index].sprinting ||
+		TEST_FLAG(halo_keyboard_actions(controller_index), HALO_KEYBOARD_SPRINT) ? unit_index : NONE;
+	return crouch_button_held && !sprint_pads[controller_index].waiting;
 }
 
 boolean sprint_fire_waits(

@@ -432,6 +432,7 @@ static char const *const port_function_names[] =
 	"port map vote dispose", "port lobby dispose",
 	/* (Echo Ops' main menu: PLAYTEST, and SPARTAN's rows) */
 	"port echo playtest", "port armor next", "port armor previous",
+	"port armor open", "port armor move", "port armor picker move", "port armor choose", "port armor closed",
 };
 
 /* the PC version's game data functions that the Xbox's have not, from
@@ -456,7 +457,7 @@ static char const *const port_game_data_input_names[] =
 	/* (the main menu's Mods) */
 	"port mods update",
 	/* (Echo Ops' SPARTAN) */
-	"port armor update",
+	"port armor update", "port armor picker update",
 	"port mcc share update", "port mcc share text",
 	"port mcc downloads update", "port mcc downloads text",
 	/* (the Steam Workshop's rows: menu_functions.c's steam_update) */

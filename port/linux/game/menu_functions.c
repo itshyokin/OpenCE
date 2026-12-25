@@ -1575,14 +1575,35 @@ static boolean echo_playtest(short controller)
 	return TRUE;
 }
 
-/* ---------- the main menu's SPARTAN: a row for each piece of the armor and
-each of its colors, whose arrows change it, and the Spartan beside them
-(echo_armor.c) */
+/* ---------- the main menu's SPARTAN: a row for each piece of the armor that
+can change and each of its colors, whose pop-up has every choice as a picture
+or a swatch, and the Spartan beside them (echo_armor.c) */
 
 #define ARMOR_PREVIEW_X 420
 #define ARMOR_PREVIEW_Y 74
 #define ARMOR_PREVIEW_WIDTH 200
 #define ARMOR_PREVIEW_HEIGHT 328
+
+/* the pop-up's choices */
+#define ARMOR_PICKER_X 24
+#define ARMOR_PICKER_Y 78
+#define ARMOR_PICKER_WIDTH 378
+#define ARMOR_PICKER_HEIGHT 288
+#define ARMOR_PICKER_ITEMS 30
+#define ARMOR_PICKER_GAP 6
+
+static short sibling_index(struct widget_instance *widget);
+static struct widget_instance *screen_of(struct widget_instance *widget);
+void pc_menu_widget_set_size(long tag, short width, short height);
+
+static struct
+{
+	short row; /* (NONE: closed) */
+	short count, columns, rows;
+	short first; /* the first row of choices shown */
+	short focused; /* the choice */
+	boolean opening;
+} armor_picker = { NONE };
 
 /* the armor's row that the widget is, or is in; NONE for none */
 static short armor_row(struct widget_instance *widget)
@@ -1595,7 +1616,7 @@ static short armor_row(struct widget_instance *widget)
 	return NONE;
 }
 
-/* "port armor next" (right, A or a click) and "port armor previous" (left) */
+/* "port armor next" (right) and "port armor previous" (left) */
 static boolean armor_step(struct widget_instance *widget, short direction)
 {
 	short row = armor_row(widget);
@@ -1603,6 +1624,24 @@ static boolean armor_step(struct widget_instance *widget, short direction)
 	if (row == NONE || !echo_armor_row_step(row, direction))
 		return FALSE;
 	ui_play_audio_feedback_sound(SOUND_CURSOR);
+	return TRUE;
+}
+
+/* "port armor open" (A or a click): the row's pop-up opens if this succeeds.
+BODY has two choices, and none: it is the other one's turn */
+static boolean armor_open(struct widget_instance *widget)
+{
+	short row = armor_row(widget);
+
+	if (row == NONE || !echo_armor_available())
+		return FALSE;
+	if (row == _echo_armor_row_body)
+	{
+		armor_step(widget, 1);
+		return FALSE;
+	}
+	armor_picker.row = row;
+	armor_picker.opening = TRUE;
 	return TRUE;
 }
 
@@ -1615,6 +1654,44 @@ static void armor_words(struct widget_instance *row, char const *name, char cons
 		text[index] = (byte)words[index];
 	text[index] = 0;
 	text_set(named(row, name, 0), text);
+}
+
+/* where the d-pad or the stick of an event goes */
+static boolean armor_direction(struct event_record const *event, short *dx, short *dy)
+{
+	*dx = *dy = 0;
+	/* (event_manager.c's first event after null is left stick) */
+	if (event->type == 1)
+	{
+		if (event->data.stick.y == SHORT_MIN || event->data.stick.y == SHORT_MAX)
+			*dy = event->data.stick.y < 0 ? 1 : -1;
+		else
+			*dx = event->data.stick.x < 0 ? -1 : 1;
+		return TRUE;
+	}
+	switch (event->data.button.index)
+	{
+	case _gamepad_binary_button_dpad_up: *dy = -1; break;
+	case _gamepad_binary_button_dpad_down: *dy = 1; break;
+	case _gamepad_binary_button_dpad_left: *dx = -1; break;
+	case _gamepad_binary_button_dpad_right: *dx = 1; break;
+	default: return FALSE;
+	}
+	return TRUE;
+}
+
+/* "port armor move": up and down go through the rows that are seen, and only
+those (never to the button below them) */
+static boolean armor_move(struct widget_instance *list, struct event_record const *event)
+{
+	short row = armor_row(list->focused_child), dx, dy;
+
+	if (!armor_direction(event, &dx, &dy) || !dy || !echo_armor_available())
+		return FALSE;
+	focus_row(list, row == NONE ? dy > 0 ? 0 : NUMBER_OF_ECHO_ARMOR_ROWS - 1 :
+		(short)((row + dy + NUMBER_OF_ECHO_ARMOR_ROWS) % NUMBER_OF_ECHO_ARMOR_ROWS));
+	ui_play_audio_feedback_sound(SOUND_CURSOR);
+	return TRUE;
 }
 
 /* "port armor update" */
@@ -1644,9 +1721,228 @@ static void armor_update(struct widget_instance *list)
 	{
 		short focused = armor_row(list->focused_child);
 
-		echo_armor_preview(focused == NONE ? _echo_armor_row_set : focused, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y,
+		echo_armor_preview(focused == NONE ? _echo_armor_row_body : focused, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y,
 			ARMOR_PREVIEW_WIDTH, ARMOR_PREVIEW_HEIGHT);
 	}
+}
+
+/* ---- its pop-up */
+
+/* the choice that has the focus is one of those shown */
+static void armor_picker_show(void)
+{
+	short row = (short)(armor_picker.focused / armor_picker.columns);
+	short last = (short)((armor_picker.count + armor_picker.columns - 1) / armor_picker.columns - armor_picker.rows);
+
+	if (armor_picker.first > row)
+		armor_picker.first = row;
+	if (armor_picker.first < row - armor_picker.rows + 1)
+		armor_picker.first = (short)(row - armor_picker.rows + 1);
+	armor_picker.first = (short)PIN(armor_picker.first, 0, MAX(last, 0));
+}
+
+static void armor_picker_focus(struct widget_instance *list, short choice)
+{
+	choice = (short)PIN(choice, 0, armor_picker.count - 1);
+	if (choice == armor_picker.focused)
+		return;
+	armor_picker.focused = choice;
+	armor_picker_show();
+	focus_row(list, (short)(choice - armor_picker.first * armor_picker.columns));
+	ui_play_audio_feedback_sound(SOUND_CURSOR);
+}
+
+/* "port armor picker move" */
+static boolean armor_picker_move(struct widget_instance *list, struct event_record const *event)
+{
+	short dx, dy, choice = armor_picker.focused;
+
+	if (!armor_direction(event, &dx, &dy))
+		return FALSE;
+	if (armor_picker.row == NONE || !armor_picker.count || armor_picker.opening)
+		return TRUE;
+	/* (down to a last row that is shorter goes to its end) */
+	if (dy < 0 && choice < armor_picker.columns)
+		return TRUE;
+	if (dy > 0 && choice / armor_picker.columns == (armor_picker.count - 1) / armor_picker.columns)
+		return TRUE;
+	armor_picker_focus(list, (short)(choice + dx + dy * armor_picker.columns));
+	return TRUE;
+}
+
+/* (the wheel: a row of them at a time) */
+boolean pc_menu_armor_picker_scroll(struct widget_instance *screen, long steps)
+{
+	struct widget_instance *list;
+
+	if (!screen->name || strcmp(screen->name, "armor_picker_screen") || !pc_menu_tag(screen->definition_tag_index))
+		return FALSE;
+	list = named(screen, "armor_picker_list", 0);
+	if (list && armor_picker.count && !armor_picker.opening)
+	{
+		long choice = armor_picker.focused - PIN(steps, -4, 4) * armor_picker.columns;
+
+		if (choice >= 0 && choice / armor_picker.columns <= (armor_picker.count - 1) / armor_picker.columns)
+			armor_picker_focus(list, (short)choice);
+	}
+	return TRUE;
+}
+
+/* "port armor choose" */
+static boolean armor_choose(void)
+{
+	return armor_picker.row != NONE && echo_armor_choose(armor_picker.row, armor_picker.focused);
+}
+
+/* "port armor closed": nothing is tried on any more */
+static void armor_picker_closed(void)
+{
+	armor_picker.row = NONE;
+	echo_armor_try(NONE, 0);
+}
+
+static void armor_picker_place(short place, rectangle2d *bounds)
+{
+	short width = (short)((ARMOR_PICKER_WIDTH + ARMOR_PICKER_GAP) / armor_picker.columns);
+	short height = (short)((ARMOR_PICKER_HEIGHT + ARMOR_PICKER_GAP) / armor_picker.rows);
+
+	bounds->x0 = (short)(ARMOR_PICKER_X + place % armor_picker.columns * width);
+	bounds->y0 = (short)(ARMOR_PICKER_Y + place / armor_picker.columns * height);
+	bounds->x1 = (short)(bounds->x0 + width - ARMOR_PICKER_GAP);
+	bounds->y1 = (short)(bounds->y0 + height - ARMOR_PICKER_GAP);
+}
+
+/* "port armor picker update" */
+static void armor_picker_update(struct widget_instance *list)
+{
+	struct widget_instance *item = list->child, *screen = screen_of(list);
+	unsigned long rgb;
+	short place, shown, focused;
+	char const *label;
+	char value[ROW_TEXT_LENGTH], count[24];
+
+	/* (debug.menu_open opened it) */
+	if (armor_picker.row == NONE)
+	{
+		armor_picker.row = _echo_armor_row_helmet;
+		armor_picker.opening = TRUE;
+	}
+	armor_picker.count = echo_armor_choice_count(armor_picker.row);
+	if (!armor_picker.count)
+	{
+		for (; item; item = item->next)
+			item->visible = FALSE;
+		return;
+	}
+	if (echo_armor_choice_color(armor_picker.row, 0, &rgb))
+	{
+		armor_picker.columns = armor_picker.count > 12 ? 6 : 4;
+		armor_picker.rows = armor_picker.count > 12 ? 5 : 3;
+	}
+	else
+	{
+		armor_picker.columns = 4;
+		armor_picker.rows = 3;
+	}
+	shown = (short)(armor_picker.columns * armor_picker.rows);
+	if (armor_picker.opening)
+	{
+		short current = echo_armor_choice_current(armor_picker.row);
+
+		armor_picker.opening = FALSE;
+		armor_picker.first = 0;
+		armor_picker.focused = current == NONE ? 0 : current;
+		armor_picker_show();
+		focus_row(list, (short)(armor_picker.focused - armor_picker.first * armor_picker.columns));
+	}
+	/* (the pointer moves the focus by itself) */
+	for (focused = 0; item && item != list->focused_child; item = item->next)
+		focused++;
+	focused = (short)(focused + armor_picker.first * armor_picker.columns);
+	if (item && focused < armor_picker.count)
+		armor_picker.focused = focused;
+	else
+		focus_row(list, (short)(armor_picker.focused - armor_picker.first * armor_picker.columns));
+	for (place = 0, item = list->child; item && place < ARMOR_PICKER_ITEMS; place++, item = item->next)
+	{
+		rectangle2d bounds;
+
+		item->visible = place < shown && place + armor_picker.first * armor_picker.columns < armor_picker.count;
+		if (!item->visible)
+			continue;
+		armor_picker_place(place, &bounds);
+		item->horizontal_offset = bounds.x0;
+		item->vertical_offset = bounds.y0;
+		pc_menu_widget_set_size(item->definition_tag_index, (short)(bounds.x1 - bounds.x0), (short)(bounds.y1 - bounds.y0));
+	}
+	echo_armor_try(armor_picker.row, armor_picker.focused);
+	echo_armor_row_text(armor_picker.row, &label, value, sizeof(value));
+	armor_words(screen, "armor_picker_title", label);
+	armor_words(screen, "armor_picker_name", value);
+	sprintf(count, "%d / %d", armor_picker.focused + 1, armor_picker.count);
+	armor_words(screen, "armor_picker_count", count);
+	echo_armor_preview(armor_picker.row, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y, ARMOR_PREVIEW_WIDTH, ARMOR_PREVIEW_HEIGHT);
+}
+
+static void armor_quad(short x0, short y0, short x1, short y1, pixel32 color)
+{
+	rectangle2d quad;
+
+	set_rectangle2d(&quad, x0, y0, x1, y1);
+	draw_quad(&quad, color);
+}
+
+/* a choice: its color, or the place of its picture, in its frame */
+static boolean armor_picker_draw(struct widget_instance *widget, rectangle2d const *drawn)
+{
+	short place = sibling_index(widget), choice = (short)(place + armor_picker.first * armor_picker.columns);
+	boolean focused = choice == armor_picker.focused;
+	unsigned long rgb;
+	rectangle2d bounds = *drawn;
+	pixel32 edge = focused ? 0xFFFFFFFF : 0xFF1F5FA0;
+	short thick = focused ? 2 : 1;
+
+	if (!widget->parent || !widget->parent->name || strcmp(widget->parent->name, "armor_picker_list") ||
+		strncmp(widget->name, "armor_picker_item_", 18))
+		return FALSE;
+	if (armor_picker.row == NONE || choice >= armor_picker.count)
+		return TRUE;
+	armor_quad(bounds.x0, bounds.y0, bounds.x1, bounds.y1, edge);
+	bounds.x0 += thick;
+	bounds.y0 += thick;
+	bounds.x1 -= thick;
+	bounds.y1 -= thick;
+	if (echo_armor_choice_color(armor_picker.row, choice, &rgb))
+	{
+		armor_quad(bounds.x0, bounds.y0, bounds.x1, bounds.y1, 0xFF050B14);
+		if (!focused)
+		{
+			bounds.x0 += 2;
+			bounds.y0 += 2;
+			bounds.x1 -= 2;
+			bounds.y1 -= 2;
+		}
+		armor_quad(bounds.x0, bounds.y0, bounds.x1, bounds.y1, 0xFF000000 | rgb);
+	}
+	else
+	{
+		armor_quad(bounds.x0, bounds.y0, bounds.x1, bounds.y1, 0xFF0A1420);
+		echo_armor_picture(armor_picker.row, choice, focused, &bounds);
+	}
+	/* the bar beside them, when there are more than are seen */
+	if (!place)
+	{
+		short rows = (short)((armor_picker.count + armor_picker.columns - 1) / armor_picker.columns);
+		short x = ARMOR_PICKER_X + ARMOR_PICKER_WIDTH + 4, y = ARMOR_PICKER_Y;
+
+		if (rows > armor_picker.rows)
+		{
+			armor_quad(x, y, (short)(x + 4), (short)(y + ARMOR_PICKER_HEIGHT), 0xFF0D2440);
+			armor_quad(x, (short)(y + ARMOR_PICKER_HEIGHT * armor_picker.first / rows), (short)(x + 4),
+				(short)(y + ARMOR_PICKER_HEIGHT * (armor_picker.first + armor_picker.rows) / rows), 0xFF2896FF);
+		}
+	}
+	return TRUE;
 }
 
 /* the difficulty menu: "difficulty item select" starts the game at the
@@ -8555,7 +8851,7 @@ void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d c
 			lobby_draw(widget, bounds);
 			return;
 		}
-		if (map_vote_draw(widget, bounds))
+		if (map_vote_draw(widget, bounds) || armor_picker_draw(widget, bounds))
 			return;
 	}
 
@@ -11187,6 +11483,24 @@ boolean pc_menu_event_function_invoke(
 		{
 			return armor_step(widget, (short)(!strcmp(name, "port armor next") ? 1 : -1));
 		}
+		else if (!strcmp(name, "port armor open"))
+		{
+			return armor_open(widget);
+		}
+		else if (!strcmp(name, "port armor move"))
+		{
+			return armor_move(widget, event);
+		}
+		else if (!strcmp(name, "port armor picker move"))
+		{
+			return armor_picker_move(widget, event);
+		}
+		else if (!strcmp(name, "port armor choose"))
+		{
+			return armor_choose();
+		}
+		else if (!strcmp(name, "port armor closed"))
+			armor_picker_closed();
 		else if (!strcmp(name, "port mods init") || !strcmp(name, "port mods close"))
 		{
 			return mods_screen_reset();
@@ -11554,6 +11868,8 @@ void pc_menu_game_data_function_invoke(
     }
 	else if (!strcmp(name, "port armor update"))
 		armor_update(widget);
+	else if (!strcmp(name, "port armor picker update"))
+		armor_picker_update(widget);
 	else if (!strcmp(name, "port mods update") && !menu_mods_community())
 		mods_update(widget);
 	else if (!strcmp(name, "color picker update"))

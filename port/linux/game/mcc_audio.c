@@ -218,7 +218,7 @@ static int mcc_audio_stock(struct mcc_runtime *runtime,struct mcc_audio_storage 
     struct sound_definition *sound,char const *tag_name)
 {
     struct mcc_fmod_sound found;
-    uint32_t range_index,permutations=0,takes=0,permutation_base=0,take_base=0;
+    uint32_t range_index,permutations=0,takes=0,permutation_base=0,take_base=0,limit;
     int channels=sound->encoding+1,known;
     unsigned long rate=channels==1 || sound->sample_rate!=1 ? 22050 : 44100;
     for (range_index=0;range_index<(uint32_t)sound->pitch_ranges.count;range_index++) {
@@ -234,14 +234,23 @@ static int mcc_audio_stock(struct mcc_runtime *runtime,struct mcc_audio_storage 
         }
     }
     known=permutations && mcc_fmod_find(tag_name,(int)permutations,(int)takes,&found);
-    if (!known) return 1;
+    if (!permutations) return 1;
     storage->pieces=malloc(permutations*sizeof(*storage->pieces));
     if (!storage->pieces) return 0;
+    limit=permutations;
     for (range_index=0;range_index<(uint32_t)sound->pitch_ranges.count;range_index++) {
         struct sound_pitch_range *range=mcc_audio_range(runtime,sound,range_index);
         struct sound_permutation *list=mcc_audio_permutations(runtime,range);
         long count=range->permutations.count,heads=PIN(range->actual_permutation_count,0,count),i;
         struct mcc_fmod_piece piece;
+        /* An engine's banks have each of its pitch ranges by itself, under the
+         * tag's name and then its own: warthog_7_engine\\porsche_idle. */
+        if (!known) {
+            char name[288];
+            snprintf(name,sizeof(name),"%s\\%.32s",tag_name,range->name);
+            if (!count || !range->name[0] || !mcc_fmod_find(name,(int)count,(int)heads,&found)) continue;
+            permutations=(uint32_t)count;permutation_base=take_base=0;
+        }
         piece.bank=found.bank;piece.channels=channels;piece.rate=rate;piece.start=0;
         if ((uint32_t)found.count==permutations) {
             for (i=0;i<count;i++) {
@@ -255,7 +264,7 @@ static int mcc_audio_stock(struct mcc_runtime *runtime,struct mcc_audio_storage 
             piece.sample=found.first+(int)((take_base+(uint32_t)i)%(uint32_t)found.count);
             frames=mcc_fmod_frames(piece.bank,piece.sample,rate);
             /* (a chain that loops, or leaves the list, ends there) */
-            for (next=i;next>=0 && next<count && links<count && storage->piece_count+links<permutations;
+            for (next=i;next>=0 && next<count && links<count && storage->piece_count+links<limit;
                 next=list[next].next_permutation_index) links++;
             if (!links || !frames) continue;
             each=(frames/links+XBOX_ADPCM_BLOCK_SAMPLES-1)/XBOX_ADPCM_BLOCK_SAMPLES*XBOX_ADPCM_BLOCK_SAMPLES;

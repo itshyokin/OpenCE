@@ -22,7 +22,7 @@ static struct
 static struct
 {
     int custom, context, connected;
-    unsigned int instance, blocked, held, pressed;
+    unsigned int instance, blocked, held, pressed, buttons;
     Uint64 cycle_since, cycle_count;
     unsigned char layout[CONTROLLER_REMAP_ACTIONS], targets[CONTROLLER_REMAP_ACTIONS];
 } remap_ports[4];
@@ -157,6 +157,7 @@ int controller_remap_input(short port, XINPUT_GAMEPAD *pad, int connected)
     remap_ports[port].connected = connected;
     remap_ports[port].instance = device.instance;
     remap_ports[port].blocked &= held;
+    remap_ports[port].buttons = context == 1 || context == 2 ? held & ~remap_ports[port].blocked : 0;
     if (!context)
     {
         remap_ports[port].held = remap_ports[port].pressed = 0;
@@ -210,6 +211,12 @@ int controller_remap_connected(short port)
     platform_input_read(&input, FALSE);
     return remap_ports[port].connected && input.focused && device.name[0] &&
         device.instance == remap_ports[port].instance;
+}
+
+/* a button of the pad itself, in play */
+int controller_remap_button_held(short port, int button)
+{
+    return controller_remap_connected(port) && (remap_ports[port].buttons & (1u << button)) != 0;
 }
 
 unsigned int controller_remap_held(short port)

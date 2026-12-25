@@ -7620,6 +7620,9 @@ static void ui_widgets_process_mouse(
 			pointer.wheel_steps = 0;
 		else if (screen && pc_menu_map_vote_scroll(screen, pointer.wheel_steps))
 			pointer.wheel_steps = 0;
+		/* port: Echo Ops' armor and its colors */
+		else if (screen && pc_menu_armor_picker_scroll(screen, pointer.wheel_steps))
+			pointer.wheel_steps = 0;
 	}
 	if (pointer_active && keyboard_active && pointer.left_clicks)
 	{

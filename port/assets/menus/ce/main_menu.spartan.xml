@@ -14,26 +14,27 @@
 	</widget>
 	<widget name="main_menu/spartan/header_spartan" controller="1" left="35" top="11" width="363" height="59" bitmap="main_menu/spartan/header_spartan">
 	</widget>
-	<widget name="main_menu/spartan/armor_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_children">
+	<widget name="main_menu/spartan/armor_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child">
 		<data input="port armor update"/>
-		<child widget="main_menu/spartan/armor_row_0" x="20" y="73"/>
-		<child widget="main_menu/spartan/armor_row_1" x="20" y="100"/>
-		<child widget="main_menu/spartan/armor_row_2" x="20" y="128"/>
-		<child widget="main_menu/spartan/armor_row_3" x="20" y="155"/>
-		<child widget="main_menu/spartan/armor_row_4" x="20" y="183"/>
-		<child widget="main_menu/spartan/armor_row_5" x="20" y="210"/>
-		<child widget="main_menu/spartan/armor_row_6" x="20" y="237"/>
-		<child widget="main_menu/spartan/armor_row_7" x="20" y="265"/>
-		<child widget="main_menu/spartan/armor_row_8" x="20" y="292"/>
-		<child widget="main_menu/spartan/armor_row_9" x="20" y="320"/>
-		<child widget="main_menu/spartan/armor_row_10" x="20" y="347"/>
-		<child widget="main_menu/spartan/armor_row_11" x="20" y="374"/>
+		<on event="up" run="port armor move"/>
+		<on event="down" run="port armor move"/>
+		<on event="stick_up" run="port armor move"/>
+		<on event="stick_down" run="port armor move"/>
+		<child widget="main_menu/spartan/armor_row_0" x="20" y="80"/>
+		<child widget="main_menu/spartan/armor_row_1" x="20" y="114"/>
+		<child widget="main_menu/spartan/armor_row_2" x="20" y="148"/>
+		<child widget="main_menu/spartan/armor_row_3" x="20" y="182"/>
+		<child widget="main_menu/spartan/armor_row_4" x="20" y="216"/>
+		<child widget="main_menu/spartan/armor_row_5" x="20" y="250"/>
+		<child widget="main_menu/spartan/armor_row_6" x="20" y="284"/>
+		<child widget="main_menu/spartan/armor_row_7" x="20" y="318"/>
+		<child widget="main_menu/spartan/armor_row_8" x="20" y="352"/>
 		<child widget="main_menu/spartan/button_bar" y="414"/>
 		<child widget="main_menu/spartan/armor_none" x="30" y="90"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_0" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd_top" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -41,8 +42,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_1" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -50,8 +51,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_2" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -59,8 +60,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_3" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -68,8 +69,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_4" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -77,8 +78,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_5" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -86,8 +87,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_6" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -95,8 +96,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_7" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -104,35 +105,8 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_8" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
-		<on event="right" run="port armor next"/>
-		<on event="left" run="port armor previous"/>
-		<on event="left_mouse" run="mouse emit accept event"/>
-		<child widget="main_menu/spartan/armor_label" x="12"/>
-		<child widget="main_menu/spartan/armor_value" x="186"/>
-	</widget>
-	<widget name="main_menu/spartan/armor_row_9" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
-		<on event="right" run="port armor next"/>
-		<on event="left" run="port armor previous"/>
-		<on event="left_mouse" run="mouse emit accept event"/>
-		<child widget="main_menu/spartan/armor_label" x="12"/>
-		<child widget="main_menu/spartan/armor_value" x="186"/>
-	</widget>
-	<widget name="main_menu/spartan/armor_row_10" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
-		<on event="right" run="port armor next"/>
-		<on event="left" run="port armor previous"/>
-		<on event="left_mouse" run="mouse emit accept event"/>
-		<child widget="main_menu/spartan/armor_label" x="12"/>
-		<child widget="main_menu/spartan/armor_value" x="186"/>
-	</widget>
-	<widget name="main_menu/spartan/armor_row_11" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
-		<on event="a" run="port armor next"/>
-		<on event="start" run="port armor next"/>
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
 		<on event="left" run="port armor previous"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
@@ -148,5 +122,213 @@
 	<widget name="main_menu/spartan/button_bar" type="column_list" width="640" height="28" flags="pass_unhandled_to_focused_child left_right_tabs_items">
 		<data input="common button bar update"/>
 		<child widget="common_button_back" x="510" y="1"/>
+	</widget>
+	<!-- a row's choices: menu_functions.c places them, and draws each one's color or picture -->
+	<widget name="main_menu/spartan/armor_picker/armor_picker_screen" width="640" height="480" flags="pass_unhandled_to_focused_child pause_game" bitmap="bitmaps/gradient">
+		<on event="b" back="true"/>
+		<on event="back" back="true"/>
+		<on event="deleted" run="port armor closed"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_list"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_title"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_name"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_count"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_title" type="text" controller="1" left="35" top="32" width="363" height="34" font="ui\large_ui" color="#FF2896FF" text_flags="no_focus_test">
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_name" type="text" controller="1" left="26" top="376" width="280" height="28" font="ui\large_ui" color="#FFFFFFFF" text_flags="no_focus_test">
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_count" type="text" controller="1" left="306" top="380" width="96" height="24" font="ui\small_ui" color="#FF7FB4FF" align="right" text_flags="no_focus_test">
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child">
+		<data input="port armor picker update"/>
+		<on event="up" run="port armor picker move"/>
+		<on event="down" run="port armor picker move"/>
+		<on event="left" run="port armor picker move"/>
+		<on event="right" run="port armor picker move"/>
+		<on event="stick_up" run="port armor picker move"/>
+		<on event="stick_down" run="port armor picker move"/>
+		<on event="stick_left" run="port armor picker move"/>
+		<on event="stick_right" run="port armor picker move"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_0"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_1"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_2"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_3"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_4"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_5"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_6"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_7"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_8"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_9"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_10"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_11"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_12"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_13"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_14"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_15"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_16"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_17"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_18"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_19"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_20"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_21"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_22"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_23"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_24"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_25"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_26"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_27"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_28"/>
+		<child widget="main_menu/spartan/armor_picker/armor_picker_item_29"/>
+		<child widget="main_menu/spartan/button_bar" y="414"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_0" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_1" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_2" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_3" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_4" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_5" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_6" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_7" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_8" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_9" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_10" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_11" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_12" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_13" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_14" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_15" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_16" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_17" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_18" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_19" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_20" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_21" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_22" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_23" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_24" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_25" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_26" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_27" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_28" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_picker/armor_picker_item_29" type="text" width="58" height="52" font="ui\small_ui">
+		<on event="a" run="port armor choose" back="true"/>
+		<on event="start" run="port armor choose" back="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
 	</widget>
 </menus>

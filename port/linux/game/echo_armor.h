@@ -15,17 +15,14 @@ docs/echo_armor.md).
 enum
 {
 	_echo_armor_row_body = 0,
-	_echo_armor_row_set,
 	_echo_armor_row_helmet,
 	_echo_armor_row_shoulder_left,
 	_echo_armor_row_shoulder_right,
 	_echo_armor_row_chest,
-	_echo_armor_row_arms,
-	_echo_armor_row_legs,
 	_echo_armor_row_primary,
 	_echo_armor_row_secondary,
 	_echo_armor_row_visor,
-	_echo_armor_row_lights,
+	_echo_armor_row_techsuit,
 	NUMBER_OF_ECHO_ARMOR_ROWS
 };
 
@@ -45,9 +42,20 @@ a row (or the one before) */
 boolean echo_armor_available(void);
 void echo_armor_row_text(short row, char const **label, char *value, long size);
 boolean echo_armor_row_step(short row, short direction);
+/* a row's choices, for its pop-up: how many, the one it has (NONE: none of
+them), each one's name and color (FALSE: it is no color), one to try on (a row
+of NONE ends it) and to keep */
+short echo_armor_choice_count(short row);
+short echo_armor_choice_current(short row);
+void echo_armor_choice_text(short row, short choice, char *text, long size);
+boolean echo_armor_choice_color(short row, short choice, unsigned long *rgb);
+void echo_armor_try(short row, short choice);
+boolean echo_armor_choose(short row, short choice);
 /* this frame, the Spartan is drawn over the menus, in this part of their 640
 by 480: what the row is about is looked at */
 void echo_armor_preview(short row, short x, short y, short width, short height);
+/* with it, a picture of one of a row's pieces */
+void echo_armor_picture(short row, short choice, boolean focused, rectangle2d const *bounds);
 /* (render_frame) */
 void echo_armor_preview_draw(void);
 

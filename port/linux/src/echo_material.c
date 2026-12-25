@@ -32,6 +32,7 @@ A file or texture that changes on disk is read again while the game runs
 #ifdef HALO_GLES
 int echo_material_find(const char *shader_name, const char *map) { (void)shader_name; (void)map; return 0; }
 void echo_materials_dispose(void) { }
+void echo_material_suit_color(const float color[3]) { (void)color; }
 void echo_material_begin(int material, const float camera[3], const float colors[4][3]) { (void)material; (void)camera; (void)colors; }
 void echo_material_end(void) { }
 int echo_material_model(void) { return 0; }
@@ -72,7 +73,7 @@ static const char *const map_uniforms[NUMBER_OF_ECHO_MAPS] =
 	"echo_base", "echo_bump", "echo_bump_detail", "echo_material", "echo_change", "echo_illum"
 };
 
-enum { VECTORS = 18 };
+enum { VECTORS = 18, SUIT_OBJECT_COLOR = 5, NUMBER_OF_OBJECT_COLORS = 6 };
 
 struct echo_texture
 {
@@ -102,6 +103,7 @@ static struct
 	int usable;                /* 0 not asked yet, 1, -1 too few texture units */
 	unsigned long long checked;
 	int current;
+	float suit[3];             /* the color of the suit under the armor */
 } echo;
 
 /* ---------- textures */
@@ -340,7 +342,7 @@ static void material_read(struct echo_material *material)
 	(red specular, green gloss, blue reflection), or glTF's (green
 	roughness, blue metallic) */
 	static const char *const layouts[] = { NULL, "halo3", "halo4", "gltf", "halo4_color" };
-	static const char *const object_colors[] = { "none", "primary", "secondary", "visor", "lights" };
+	static const char *const object_colors[] = { "none", "primary", "secondary", "visor", "lights", "techsuit" };
 	char name[300];
 	unsigned long size = 0, stamp[2] = { 0, 0 };
 	toml_result_t result;
@@ -416,7 +418,7 @@ static void material_read(struct echo_material *material)
 	/* (with no map, the whole surface glows: only if it says how much) */
 	P(10, 3) = number(table, "self_illum_intensity", material->maps[_echo_self_illum_map] >= 0 ? 1.0f : 0.0f);
 	material->green = number(table, "change_color_green", 0.0f) != 0.0f;
-	material->object_color = choice(table, "object_color", object_colors, 5, 0, name);
+	material->object_color = choice(table, "object_color", object_colors, NUMBER_OF_OBJECT_COLORS, 0, name);
 	P(11, 0) = material->maps[_echo_material_texture] >= 0 ?
 		(float)choice(table, "material_texture_layout", layouts, 5, 1, name) : 0.0f;
 	P(11, 1) = material->maps[_echo_base_map] >= 0 ? 1.0f : 0.0f;
@@ -504,24 +506,30 @@ void echo_materials_dispose(void)
 	echo.material_count = echo.texture_count = echo.current = 0;
 }
 
+void echo_material_suit_color(const float color[3])
+{
+	memcpy(echo.suit, color, sizeof(echo.suit));
+}
+
 void echo_material_begin(int material, const float camera[3], const float colors[4][3])
 {
 	struct echo_material *current;
-	int index;
+	int index, suit;
 
 	materials_check();
 	if (material < 1 || material > echo.material_count)
 		return;
 	current = &echo.materials[material - 1];
+	suit = current->object_color == SUIT_OBJECT_COLOR;
 	for (index = 0; index < 3; index++)
 	{
 		current->p[0][index] = camera[index];
-		current->p[12][index] = colors ? colors[0][index] : 1.0f;
-		current->p[13][index] = colors ? colors[1][index] : 1.0f;
-		current->p[16][index] = colors && current->object_color ? colors[current->object_color - 1][index] : 1.0f;
+		current->p[12][index] = suit ? echo.suit[index] : colors ? colors[0][index] : 1.0f;
+		current->p[13][index] = suit ? echo.suit[index] : colors ? colors[1][index] : 1.0f;
+		current->p[16][index] = colors && current->object_color && !suit ? colors[current->object_color - 1][index] : 1.0f;
 	}
 	/* (white is no color of its own, and the paint's own green is as it is) */
-	current->p[17][0] = current->green && colors &&
+	current->p[17][0] = current->green && suit ? 1.0f : current->green && colors &&
 		(colors[0][0] < 0.995f || colors[0][1] < 0.995f || colors[0][2] < 0.995f) &&
 		(fabsf(colors[0][0] - 0x5E / 255.0f) > 0.002f || fabsf(colors[0][1] - 0x6B / 255.0f) > 0.002f ||
 			fabsf(colors[0][2] - 0x45 / 255.0f) > 0.002f) ? 1.0f : 0.0f;

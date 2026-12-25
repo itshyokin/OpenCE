@@ -228,6 +228,13 @@ static const struct config_setting config_settings[] =
 	{ "input.controller_navigation", _config_boolean, "true", "HALO_CONTROLLER_NAVIGATION", _environment_value, _platform_all,
 		"Show controller shortcuts in PC menus while a controller is connected,\n"
 		"or always when Auto Button Detection is off." },
+	{ "input.controller_layout", _config_string, "\"classic\"", "HALO_CONTROLLER_LAYOUT", _environment_value, _platform_all,
+		"The buttons of every controller without a layout of its own\n"
+		"(controller_p1 and so on): \"classic\" is the profile's, and MCC's are\n"
+		"\"universal_recon\", \"universal_reclaimer\", \"universal_zoom_and_shoot\",\n"
+		"\"universal_bump_and_jump\", \"universal_green_thumbs\", \"mcc_default\",\n"
+		"\"mcc_bumper_jumper\", \"mcc_boxer\", \"mcc_green_thumbs\", \"mcc_recon\"\n"
+		"and \"mcc_hero\". Where the left stick's button is free, it sprints." },
 	{ "input.controller_p1", _config_string, "\"\"", "HALO_CONTROLLER_P1", _environment_value, _platform_all,
 		"P1 custom controller layout; empty uses the profile. Edit in Gamepads >\n"
 		"Button Remapping. v3: stores 26 physical-button names, including unbound.\n"
@@ -689,18 +696,15 @@ static const struct config_setting config_settings[] =
 		"" },
 	{ "armor.chest", _config_string, "\"chief\"", "HALO_ARMOR_CHEST", _environment_value, _platform_all,
 		"" },
-	{ "armor.arms", _config_string, "\"chief\"", "HALO_ARMOR_ARMS", _environment_value, _platform_all,
-		"" },
-	{ "armor.legs", _config_string, "\"chief\"", "HALO_ARMOR_LEGS", _environment_value, _platform_all,
-		"" },
 	{ "armor.primary_color", _config_string, "\"#5E6B45\"", "HALO_ARMOR_PRIMARY_COLOR", _environment_value, _platform_all,
 		"The armor's colors, as \"#RRGGBB\"." },
 	{ "armor.secondary_color", _config_string, "\"#4D4D4D\"", "HALO_ARMOR_SECONDARY_COLOR", _environment_value, _platform_all,
 		"" },
 	{ "armor.visor_color", _config_string, "\"#F0A438\"", "HALO_ARMOR_VISOR_COLOR", _environment_value, _platform_all,
 		"" },
-	{ "armor.lights_color", _config_string, "\"#7FD8FF\"", "HALO_ARMOR_LIGHTS_COLOR", _environment_value, _platform_all,
-		"" },
+	{ "armor.techsuit_color", _config_string, "\"none\"", "HALO_ARMOR_TECHSUIT_COLOR", _environment_value, _platform_all,
+		"The panels of the suit under the armor: \"#RRGGBB\", or \"none\" for its\n"
+		"own black." },
 	{ "game.custom_edition", _config_boolean, "true", "HALO_CUSTOM_EDITION", _environment_value, _platform_all,
 		"Show Halo Custom Edition maps in the Custom Edition tab. Put maps\n"
 		"in custom_maps or one folder below it. Put any local copies of\n"
@@ -2449,6 +2453,9 @@ static const struct
 #endif
 	{ "display.soft_shadow_filter", { "pcss", "fast", NULL }, NULL },
 	{ "display.anti_aliasing", { "off", "fxaa", "smaa", "ssaa2x", "msaa2x", "msaa4x", "msaa8x", NULL }, NULL },
+	{ "input.controller_layout", { "classic", "universal_recon", "universal_reclaimer", "universal_zoom_and_shoot",
+		"universal_bump_and_jump", "universal_green_thumbs", "mcc_default", "mcc_bumper_jumper", "mcc_boxer",
+		"mcc_green_thumbs", "mcc_recon", "mcc_hero", NULL }, NULL },
 	{ "display.menu_glyph_style", { "xbox_default", "xbox_duke", "xbox_slim", "xbox_360", "xbox_one", NULL }, NULL },
 	{ "display.hud_button_style", { "classic", "gems", "xbox_modern", "xbox_duke", "xbox_slim", "xbox_360", "xbox_one",
 		"ps_classic", "ps_gems", "ps_dark_gems", "ps_modern", "switch_classic", "switch_gems", "switch_modern", "keyboard", NULL }, NULL },

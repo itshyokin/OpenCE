@@ -11,6 +11,39 @@ static unsigned char const remap_buttons[CONTROLLER_REMAP_BUTTONS] = {0,1,2,3,4,
 static char const *const remap_names[] = {"south","east","west","north","rb","lb","lt","rt","ls","rs",
     "dpad_up","dpad_down","dpad_left","dpad_right","back"};
 
+/* MCC's layouts for Halo: Combat Evolved: jump, grenade type, use and reload,
+ * weapon, melee, flashlight, grenade, fire, crouch, zoom */
+static struct { char const *name; unsigned char buttons[CONTROLLER_REMAP_GAME_ACTIONS]; } const remap_presets[] =
+{
+    {"universal_recon", {0,11,4,3,1,8,6,7,14,15}},
+    {"universal_reclaimer", {0,11,2,3,4,8,6,7,1,15}},
+    {"universal_zoom_and_shoot", {0,11,2,3,15,5,4,7,1,6}},
+    {"universal_bump_and_jump", {5,11,1,3,4,8,6,7,14,15}},
+    {"universal_green_thumbs", {0,11,2,3,15,5,6,7,1,4}},
+    {"mcc_default", {0,1,2,3,4,5,6,7,14,15}},
+    {"mcc_bumper_jumper", {5,0,1,3,4,2,6,7,14,15}},
+    {"mcc_boxer", {0,4,2,3,6,5,1,7,14,15}},
+    {"mcc_green_thumbs", {0,1,2,3,15,5,6,7,14,4}},
+    {"mcc_recon", {0,2,4,3,1,5,6,7,14,15}},
+    {"mcc_hero", {0,5,4,3,1,2,6,7,14,15}}
+};
+
+/* input.controller_layout's buttons: 0 for "classic", the profile's */
+static int controller_remap_preset(unsigned char *buttons)
+{
+    char const *name = config_string("input.controller_layout");
+    int i;
+    for (i = 0; i < (int)(sizeof(remap_presets) / sizeof(remap_presets[0])); i++)
+    {
+        if (strcmp(name, remap_presets[i].name)) continue;
+        controller_remap_defaults(buttons);
+        memcpy(buttons, remap_presets[i].buttons, CONTROLLER_REMAP_GAME_ACTIONS);
+        controller_remap_complete(buttons);
+        return 1;
+    }
+    return 0;
+}
+
 void controller_remap_defaults(unsigned char *buttons)
 {
     static unsigned char const defaults[CONTROLLER_REMAP_ACTIONS] = {
@@ -130,11 +163,25 @@ int controller_remap_read(short port, unsigned char *buttons)
                 layouts[i][PAD_FORWARD] = 8;
                 controller_remap_complete(layouts[i]);
             }
+            /* (a player's own layout comes before the one chosen for all) */
+            if (!valid[i]) valid[i] = controller_remap_preset(layouts[i]);
         }
         read_at = config_changes();
     }
     if (valid[port]) memcpy(buttons, layouts[port], CONTROLLER_REMAP_ACTIONS);
     return valid[port];
+}
+
+/* whether a layout's sprint button is held (port/linux/game/sprint.c): the left
+ * stick's, where the layout crouches with another and leaves it free */
+int controller_remap_sprint_held(short port)
+{
+    unsigned char buttons[CONTROLLER_REMAP_ACTIONS];
+    int i;
+    if (!controller_remap_read(port, buttons)) return 0;
+    for (i = 0; i < PAD_CAMERA_FASTER; i++)
+        if (buttons[i] == 14) return 0;
+    return controller_remap_button_held(port, 14);
 }
 
 void controller_remap_assign(unsigned char *buttons, int action, int button)

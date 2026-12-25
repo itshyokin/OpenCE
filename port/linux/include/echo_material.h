@@ -32,6 +32,8 @@ void echo_materials_dispose(void);
 object's four colors (primary, secondary, visor, lights), red green blue each */
 void echo_material_begin(int material, const float camera[3], const float colors[4][3]);
 void echo_material_end(void);
+/* object_color = "techsuit": the paint of the suit under the armor */
+void echo_material_suit_color(const float color[3]);
 
 /* ---------- the renderer's */
 

@@ -40,7 +40,7 @@ DXT3, DXT5 or BC5 (unsigned). Every key can be left out.
 | `self_illum_map`, `self_illum_color`, `self_illum_intensity` | none, white, 1 with a map | glow: all of the surface's, if there is an intensity but no map |
 | `change_color_map` | none | red takes the player's color, green the second color |
 | `change_color_green` | false | the color's green is paint: it takes the primary color, unless that is the default |
-| `object_color` | `"none"` | tints all of it with the player's `"primary"`, `"secondary"`, `"visor"` or `"lights"` color |
+| `object_color` | `"none"` | tints all of it with the player's `"primary"`, `"secondary"`, `"visor"` or `"lights"` color. `"techsuit"` tints nothing: the paint of `halo4_color` or `change_color_green` is then the techsuit's color |
 | `specular_mask_from_base_alpha` | false | the color's alpha masks the shine |
 | `base_map_scale`, `bump_map_scale`, `bump_detail_map_scale`, `material_texture_scale` | `[1, 1]` | repeats |
 

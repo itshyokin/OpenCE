@@ -241,10 +241,10 @@ function gbxmodel(skeleton, byShader) {
 	const parts = [], shaders = Object.keys(byShader);
 	shaders.forEach((shader, si) => {
 		for (const tris of byShader[shader]) {
-			/* one piece of the texture, back towards 0 */
-			const seen = [...new Set(tris.flat())], mid = k => { const a = seen.map(v => v.uv[k]).sort((x, y) => x - y); return Math.floor(a[a.length >> 1]); }, off = [mid(0), mid(1)], done = new Map(), groups = [];
-			const get = v => { if (done.has(v)) return done.get(v); const o = skeleton.vertex(v); o.w = o.w.sort((a, b) => b[1] - a[1]).slice(0, 2); if (o.w.length > 1 && o.w[1][1] < .004) o.w.pop(); const s = o.w.reduce((a, x) => a + x[1], 0); o.w = o.w.map(([g, x]) => [g, x / s]); o.uv = o.uv.map((x, k) => Math.max(-2, Math.min(2, x - off[k]))); done.set(v, o); return o; };
-			for (const t of tris) { const q = t.map(get), b = new Set(q.flatMap(v => v.w.map(x => x[0]))); let g = groups.find(g => new Set([...g.bones, ...b]).size <= 18 && g.tris.length < 20000); if (!g) groups.push(g = {bones: new Set(), tris: []}); b.forEach(x => g.bones.add(x)); g.tris.push(q); }
+			/* a texture repeats, and a file's vertex reaches two repeats each way: each triangle is moved back towards 0 by whole ones, and has vertices of its own where its neighbour is moved by more or fewer */
+			const done = new Map(), groups = [];
+			const get = (v, off) => { const id = off.join(); if (!done.has(v)) done.set(v, new Map()); const had = done.get(v).get(id); if (had) return had; const o = skeleton.vertex(v); o.w = o.w.sort((a, b) => b[1] - a[1]).slice(0, 2); if (o.w.length > 1 && o.w[1][1] < .004) o.w.pop(); const s = o.w.reduce((a, x) => a + x[1], 0); o.w = o.w.map(([g, x]) => [g, x / s]); o.uv = o.uv.map((x, k) => Math.max(-2, Math.min(2, x - off[k]))); done.get(v).set(id, o); return o; };
+			for (const t of tris) { const off = [0, 1].map(k => { const u = t.map(v => v.uv[k]), lo = Math.floor(Math.min(...u) + 1e-4); return Math.max(...u) - lo > 2 ? lo + 2 : lo; }), q = t.map(v => get(v, off)), b = new Set(q.flatMap(v => v.w.map(x => x[0]))); let g = groups.find(g => new Set([...g.bones, ...b]).size <= 18 && g.tris.length < 20000); if (!g) groups.push(g = {bones: new Set(), tris: []}); b.forEach(x => g.bones.add(x)); g.tris.push(q); }
 			for (const g of groups) { const V = [...new Set(g.tris.flat())], at = new Map(V.map((v, i) => [v, i])), st = strip(g.tris.map(t => t.map(v => at.get(v)))); while (st.length % 3) st.push(65535); parts.push({si, V, st}); }
 		}
 	});
@@ -341,7 +341,7 @@ async function run({read, write, say = () => {}, only = null, chief = true}) {
 			const cr = cs ? p[cs].map : ok("normal_map") ? p.normal_map.map.replace(/_normal$/, "_control") : null, cm = cr ? await texture(cr, TO + "bitmaps/" + base(cr) + ".dds", false) : null;
 			if (!cm) { problems.push(base(m) + ": its textures are not in the kit"); }
 			lines = ['material_model = "cook_torrance"', ...(nm ? [`bump_map = "${nm}"`, 'bump_detail_map = "characters/echo_ops/chief/bitmaps/detail_normal.dds"', "bump_detail_map_scale = [5, 2]", "bump_detail_coefficient = 0.5"] : []), ...(cm ? [`material_texture = "${cm}"`, 'material_texture_layout = "halo4_color"', "gloss_power_range = [2.5, 7.5]"] : ["roughness = 0.5", 'object_color = "primary"', "albedo_color = [0.4, 0.4, 0.4]"]),
-				...(n === "spartan_techsuit" ? ["fresnel_color = [0.10, 0.10, 0.10]", "albedo_blend = 0.3", "specular_coefficient = 0.8"] : ["fresnel_color = [0.05, 0.05, 0.05]", "albedo_blend = 0.85", "specular_coefficient = 1.6"]), "environment_map_specular_contribution = 0.6", "area_specular_contribution = 0.3", "diffuse_coefficient = 1.6"];
+				...(n === "spartan_techsuit" ? ['object_color = "techsuit"', "fresnel_color = [0.10, 0.10, 0.10]", "albedo_blend = 0.3", "specular_coefficient = 0.8"] : ["fresnel_color = [0.05, 0.05, 0.05]", "albedo_blend = 0.85", "specular_coefficient = 1.6"]), "environment_map_specular_contribution = 0.6", "area_specular_contribution = 0.3", "diffuse_coefficient = 1.6"];
 		}
 		await write("tags/" + shader + ".material.toml", new TextEncoder().encode("# Echo Ops material (docs/echo_materials.md)\n" + lines.join("\n") + "\n"));
 		await say(n.replaceAll("_", " "), .6 + .4 * ++step / materials.size);
