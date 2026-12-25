@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Ops Material Editor</title>
+<style>
+:root{--bg:#15191a;--panel:#1c2223;--raise:#262d2e;--line:#333c3d;--text:#dfe5e1;--dim:#93a09b;--gold:#e8a33c;--steel:#7fb0c2;--bad:#e5785f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template:52px 1fr 30px/250px minmax(320px,1fr) 400px;grid-template-areas:"top top top" "list view props" "foot foot foot"}
+header{grid-area:top;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;font-weight:600;margin:0 14px 0 0}
+.grow{flex:1}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+:focus-visible{outline:2px solid var(--steel);outline-offset:1px}
+label.check{display:flex;gap:7px;align-items:center;color:var(--dim)}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+#list{grid-area:list;border-right:1px solid var(--line);overflow:auto;padding:8px;background:var(--panel)}
+#list .folder{color:var(--dim);font-size:12px;padding:10px 8px 4px;overflow-wrap:anywhere}
+#list button{display:block;width:100%;text-align:left;background:none;border-color:transparent;padding:7px 10px;overflow-wrap:anywhere}
+#list button:hover{background:var(--raise)}
+#list button[aria-current=true]{background:var(--raise);border-color:var(--gold)}
+#list .dirty::after{content:" •";color:var(--gold)}
+#view{grid-area:view;position:relative;min-width:0;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#shape{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 7px;min-width:0}
+#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:start;gap:12px;background:var(--bg);padding:30px}
+#start>*{max-width:470px;margin:0}
+#start h2{font-size:22px;font-weight:600}
+#start p{color:var(--dim)}
+#start code{color:var(--text)}
+#props{grid-area:props;border-left:1px solid var(--line);overflow:auto;background:var(--panel);padding:0 14px 30px}
+#props h3{font-size:13px;font-weight:600;margin:18px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+#props h3:first-child{border:0}
+.row{display:grid;grid-template-columns:128px 1fr 66px 22px;gap:8px;align-items:center;min-height:34px}
+.row .name{color:var(--text);font-size:13px;line-height:1.25}
+.row.set .name{color:var(--gold)}
+.row input[type=range]{width:100%;accent-color:var(--gold);margin:0}
+.row input[type=number]{width:100%;padding:3px 5px}
+.row .reset{padding:0;width:22px;height:22px;line-height:1;background:none;border-color:transparent;color:var(--dim);visibility:hidden}
+.row.set .reset{visibility:visible}
+.row input[type=color]{width:100%;height:26px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
+.row .two{grid-column:2/4;display:flex;gap:6px}
+.row .wide{grid-column:2/4;width:100%}
+.map{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:6px 0}
+.map .thumb{width:52px;height:52px;border-radius:4px;border:1px solid var(--line);background:var(--bg);position:static;cursor:default}
+.map .name{font-size:13px}
+.map select{width:100%;margin-top:3px}
+.tip{color:var(--dim);font-size:12px;margin:0 0 6px}
+footer{grid-area:foot;border-top:1px solid var(--line);padding:0 14px;display:flex;align-items:center;color:var(--dim);font-size:12.5px;background:var(--panel);white-space:nowrap;overflow:hidden}
+footer.bad{color:var(--bad)}
+dialog{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px;padding:20px;width:min(520px,92vw)}
+dialog::backdrop{background:#000a}
+dialog input[type=text]{width:100%;margin:8px 0}
+dialog .end{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:980px){body{grid-template:auto 45vh 1fr 30px/180px 1fr;grid-template-areas:"top top" "view view" "list props" "foot foot"}header{flex-wrap:wrap;padding:8px 12px}#props{border:0}}
+</style>
+</head>
+<body>
+<header>
+<h1>Echo Ops Material Editor</h1>
+<button id="open">Open mod folder…</button>
+<button id="new" disabled>New material…</button>
+<span class="grow"></span>
+<label class="check"><input type="checkbox" id="live" checked> Save as I change it</label>
+<button id="revert" disabled>Undo all changes</button>
+<button id="save" class="main" disabled>Save</button>
+</header>
+<nav id="list" aria-label="Materials"></nav>
+<main id="view"><canvas id="gl" aria-label="Preview"></canvas>
+<div id="shape"><label>Preview on <select id="mesh"></select></label><label class="check"><input type="checkbox" id="spin" checked> Turn</label></div>
+<div id="start"><h2>Choose a mod to edit</h2>
+<p>Pick a mod's folder inside the game's <code>mods</code> folder, for example <code>mods\echo_ops_chief</code>. Your browser asks for permission to change the files in it.</p>
+<p>Leave the game running beside this window: it shows each change within a second.</p>
+<button id="open2" class="main">Open mod folder…</button><p id="unable" hidden></p></div>
+</main>
+<aside id="props" aria-label="Settings"></aside>
+<footer id="foot" role="status">No folder open</footer>
+<dialog id="ask"><form method="dialog"><b>New material</b>
+<p class="tip">The name of the shader it is for, as the tag is called in the editing kit, without <code>.shader_model</code>. For Halo 1's Chief that is <code>characters\cyborg\shaders\armor</code>.</p>
+<input type="text" id="askname" spellcheck="false" aria-label="Shader tag name">
+<div class="end"><button value="no">Cancel</button><button value="yes" class="main">Create</button></div></form></dialog>
+<script>
+"use strict";
+const $=i=>document.getElementById(i), el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+/* ---------- what a material has (docs/echo_materials.md) */
+const MODELS=[["cook_torrance","Cook-Torrance"],["two_lobe_phong","Two-lobe Phong"],["ggx","GGX"],["pbr_metallic_roughness","PBR metallic / roughness"],["diffuse_only","Diffuse only"]];
+const SPEC=["cook_torrance","two_lobe_phong","ggx","pbr_metallic_roughness"], ROUGH=["cook_torrance","ggx","pbr_metallic_roughness"], F0=["cook_torrance","ggx"], TWO=["two_lobe_phong"];
+const MAPS=[["base_map","Color","Replaces the map's own color texture. Leave empty to keep that one."],["bump_map","Normal map","The bumps."],["bump_detail_map","Detail normal map","Fine grain that repeats over the bumps."],["material_texture","Shine mask","How shiny each spot is; its channels are set below."],["change_color_map","Player color mask","Red takes the player's color, green the second color."],["self_illum_map","Glow","Lit without any light."]];
+const N=(k,n,d,a,b,m,s)=>({k,n,d,a,b,m,s:s||(b-a)/200,t:"n"}), C=(k,n,d,m)=>({k,n,d,m,t:"c"}), S=(k,n,m)=>({k,n,d:[1,1],m,t:"s"}), B=(k,n,m)=>({k,n,d:0,m,t:"b"});
+const GROUPS=[
+["Color",[N("diffuse_coefficient","Brightness",1,0,5),C("albedo_color","Tint",[1,1,1]),S("base_map_scale","Repeat")]],
+["Bumps",[N("bump_map_coefficient","Strength",1,0,2),N("bump_detail_coefficient","Detail strength",1,0,2),S("bump_map_scale","Repeat"),S("bump_detail_map_scale","Detail repeat"),B("bump_flip_y","Flip up and down")]],
+["Shine",[N("specular_coefficient","Shine",1,0,5,SPEC),N("roughness","Roughness",.4,.03,1,ROUGH),N("metallic","Metallic",0,0,1,["pbr_metallic_roughness"]),C("fresnel_color","Reflectance",[.04,.04,.04],F0),N("albedo_blend","Take the color's tint",0,0,1,F0),C("specular_tint","Shine tint",[1,1,1],["cook_torrance","ggx","pbr_metallic_roughness"]),
+ C("normal_specular_tint","Facing shine",[1,1,1],TWO),N("normal_specular_power","Facing tightness",20,1,200,TWO,1),C("glancing_specular_tint","Edge shine",[1,1,1],TWO),N("glancing_specular_power","Edge tightness",10,1,200,TWO,1),N("fresnel_curve_steepness","Edge falloff",5,.5,10,TWO),N("albedo_specular_tint_blend","Take the color's tint",0,0,1,TWO),
+ N("analytical_specular_contribution","From lights",1,0,3,SPEC),N("environment_map_specular_contribution","From surroundings",1,0,3,SPEC),N("area_specular_contribution","From soft light",.15,0,1,SPEC),B("specular_mask_from_base_alpha","Mask by color's alpha",SPEC)]],
+["Shine mask",[{k:"material_texture_layout",n:"Channels",d:"halo3",t:"o",o:[["halo3","Halo 3"],["halo4","Halo 4 control map"],["gltf","glTF"]],m:SPEC},{k:"gloss_power_range",n:"Gloss, low and high",d:[2,5],t:"s",m:SPEC},S("material_texture_scale","Repeat",SPEC)]],
+["Rim light",[N("rim_fresnel_coefficient","Strength",0,0,2),C("rim_fresnel_color","Color",[1,1,1]),N("rim_fresnel_power","Thinness",3,.5,10)]],
+["Glow",[N("self_illum_intensity","Strength",1,0,5),C("self_illum_color","Color",[1,1,1])]]];
+const DEF={material_model:"cook_torrance"}; for(const [,g] of GROUPS) for(const f of g) DEF[f.k]=f.d;
+/* ---------- the files: comments, order and anything unknown are kept */
+function parse(text){const v={};for(const l of text.split(/\r?\n/)){const m=/^\s*([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(l);if(!m)continue;const x=value(m[2]);if(x!==undefined)v[m[1]]=x}return v}
+function value(s){s=s.trim();let m;if((m=/^"((?:[^"\\]|\\.)*)"/.exec(s)))return m[1].replace(/\\(.)/g,"$1");if((m=/^'([^']*)'/.exec(s)))return m[1];if((m=/^\[([^\]]*)\]/.exec(s)))return m[1].split(",").filter(x=>x.trim()).map(Number);if(/^true\b/.test(s))return 1;if(/^false\b/.test(s))return 0;const n=parseFloat(s);return isNaN(n)?undefined:n}
+const num=x=>String(+(+x).toFixed(4)), show=x=>typeof x==="string"?'"'+x.replace(/\\/g,"/").replace(/"/g,'\\"')+'"':Array.isArray(x)?"["+x.map(num).join(", ")+"]":num(x);
+function rewrite(text,v){const left=new Set(Object.keys(v)),out=[];for(const l of text.replace(/\s+$/,"").split(/\r?\n/)){const m=/^(\s*([A-Za-z0-9_]+)\s*=\s*)/.exec(l);if(!m||value(l.slice(m[1].length))===undefined){out.push(l);continue}if(!left.has(m[2]))continue;left.delete(m[2]);const now=show(v[m[2]]);out.push(show(value(l.slice(m[1].length)))===now?l:m[1]+now)}for(const k of left)out.push(k+" = "+show(v[k]));return out.join("\n").replace(/^\n+/,"")+"\n"}
+/* ---------- state */
+let root=null,tags=null,mats=[],cur=null,texNames=[],files=new Map(),timer=0;
+const say=(t,bad)=>{$("foot").textContent=t;$("foot").className=bad?"bad":""};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+async function walk(dir,path){for await(const [n,h] of dir.entries()){const p=path?path+"/"+n:n;if(h.kind==="directory")await walk(h,p);else files.set(p,h)}}
+async function openFolder(){let d;try{d=await showDirectoryPicker({mode:"readwrite",id:"echo-mod"})}catch(e){if(e.name!=="AbortError")say("The folder could not be opened: "+e.message,1);return}
+ try{await load(d)}catch(e){say("The folder could not be read: "+e.message,1)}}
+async function load(d){root=d;files=new Map();mats=[];textures.forEach(t=>gl.deleteTexture(t.tex));textures.clear();
+ await walk(d,"");
+ if(![...files.keys()].some(f=>f.startsWith("tags/"))&&!files.has("mod.toml")){say("That is not a mod: a mod's folder has a mod.toml and a tags folder in it",1);return}
+ tags=await d.getDirectoryHandle("tags",{create:true});
+ for(const [p,h] of [...files].sort((a,b)=>a[0].localeCompare(b[0])))if(p.startsWith("tags/")&&p.endsWith(".material.toml")){const t=await(await h.getFile()).text();mats.push({name:p.slice(5,-14),h,text:t,first:t,v:parse(t),dirty:false})}
+ listTextures();await meshes();$("start").hidden=true;$("start").style.display="none";$("new").disabled=false;
+ list();if(mats.length)await pick(mats[0]);else{cur=null;props()}
+ say(mats.length?`${d.name}: ${mats.length} material${mats.length>1?"s":""}`:`${d.name} has no materials yet. "New material" makes one.`)}
+const listTextures=()=>texNames=[...files.keys()].filter(f=>f.startsWith("tags/")&&/\.(png|dds)$/i.test(f)).map(f=>f.slice(5)).sort();
+function list(){const n=$("list");n.textContent="";let last=null;for(const m of mats){const i=m.name.lastIndexOf("/"),f=i<0?"":m.name.slice(0,i);if(f!==last){last=f;n.append(el("div",{className:"folder",textContent:f.replace(/\//g,"\\")}))}
+ const b=el("button",{textContent:m.name.slice(i+1),className:m.dirty?"dirty":"",onclick:()=>pick(m)});b.setAttribute("aria-current",m===cur);n.append(b)}}
+async function pick(m){cur=m;list();props();buttons()}
+function buttons(){$("save").disabled=!cur||!cur.dirty;$("revert").disabled=!cur||cur.text===cur.first&&!cur.dirty}
+function set(k,x){const v=cur.v;if(x===undefined||x===""||(k!=="material_model"&&k in DEF&&same(x,DEF[k])))delete v[k];else v[k]=x;cur.dirty=true;buttons();list();clearTimeout(timer);const m=cur;if($("live").checked)timer=setTimeout(()=>save(m),250)}
+async function save(m){try{const t=rewrite(m.text,m.v),w=await m.h.createWritable();await w.write(t);await w.close();m.text=t;m.dirty=false;say("Saved "+m.name.replace(/\//g,"\\")+".material.toml")}catch(e){say("Not saved: "+e.message,1)}buttons();list()}
+async function create(name){name=name.trim().replace(/^"|"$/g,"").replace(/\\/g,"/").replace(/\.shader_\w+$/,"").replace(/^\/+|\/+$/g,"");if(!name)return;
+ if(!/^[^<>:"|?*]+$/.test(name)||name.split("/").some(x=>!x||x==="."||x==="..")){say("That is not a tag's name",1);return}
+ const had=mats.find(m=>m.name.toLowerCase()===name.toLowerCase());if(had)return pick(had);
+ const parts=name.split("/"),leaf=parts.pop();let d=tags;for(const p of parts)d=await d.getDirectoryHandle(p,{create:true});
+ const h=await d.getFileHandle(leaf+".material.toml",{create:true}),m={name,h,text:'# Echo Ops material (docs/echo_materials.md)\n',v:{material_model:"cook_torrance"},dirty:true};m.first=m.text;mats.push(m);mats.sort((a,b)=>a.name.localeCompare(b.name));await pick(m);await save(m);m.first=m.text;buttons()}
+/* a picture from anywhere, copied into the mod beside the material */
+async function bring(k){let h;try{[h]=await showOpenFilePicker({types:[{description:"Textures",accept:{"image/*":[".png",".dds"]}}]})}catch(e){return}
+ try{const f=await h.getFile(),dir=cur.name.split("/").slice(0,-1);let d=tags;for(const p of dir)d=await d.getDirectoryHandle(p,{create:true});const n=f.name.replace(/[^A-Za-z0-9._ -]/g,"_"),p=[...dir,n].join("/");
+ if(files.has("tags/"+p)&&!confirm(`The mod already has ${p}. Replace it?`))return;const o=await d.getFileHandle(n,{create:true}),w=await o.createWritable();await w.write(await f.arrayBuffer());await w.close();files.set("tags/"+p,o);const t=textures.get(p);if(t){gl.deleteTexture(t.tex);textures.delete(p)}listTextures();set(k,p);props();say("Copied "+n+" into the mod")}catch(e){say("Could not copy it: "+e.message,1)}}
+/* ---------- the settings */
+const hex=c=>"#"+c.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,"0")).join(""), unhex=h=>[1,3,5].map(i=>+(parseInt(h.substr(i,2),16)/255).toFixed(3));
+function props(){const p=$("props");p.textContent="";if(!cur)return;const v=cur.v,model=v.material_model||"cook_torrance";
+ const sel=el("select",{className:"wide",onchange:e=>{set("material_model",e.target.value);props()}});for(const [k,n] of MODELS)sel.append(el("option",{value:k,textContent:n,selected:k===model}));sel.id="model";
+ p.append(el("h3",{textContent:"Kind of surface"}),el("div",{className:"row"},el("label",{className:"name",textContent:"Lighting model",htmlFor:"model"}),sel),el("h3",{textContent:"Textures"}));
+ for(const [k,n,tip] of MAPS){const s=el("select",{title:tip});s.setAttribute("aria-label",n);s.append(el("option",{value:"",textContent:"None"}));const now=(v[k]||"").replace(/\\/g,"/");for(const t of (now&&!texNames.includes(now)?[now,...texNames]:texNames))s.append(el("option",{value:t,textContent:t.split("/").pop()+(texNames.includes(t)?"":" (missing)"),title:t,selected:t===now}));
+  const c=el("canvas",{className:"thumb",width:52,height:52});thumb(c,now);s.onchange=()=>{set(k,s.value);props()};
+  p.append(el("div",{className:"map",title:tip},c,el("div",{},el("div",{className:"name",textContent:n}),s),el("button",{textContent:"Browse…",onclick:()=>bring(k)})))}
+ for(const [g,fs] of GROUPS){const on=fs.filter(f=>!f.m||f.m.includes(model));if(g==="Shine mask"&&!v.material_texture||g==="Glow"&&!v.self_illum_map||!on.length)continue;p.append(el("h3",{textContent:g}));for(const f of on)p.append(row(f))}}
+function row(f){const v=cur.v,x=()=>f.k in cur.v?cur.v[f.k]:f.d,r=el("div",{className:"row"+(f.k in v?" set":"")}),id="f_"+f.k,ch=y=>{set(f.k,y);r.classList.toggle("set",f.k in cur.v)};
+ r.append(el("label",{className:"name",textContent:f.n,htmlFor:id,title:f.k}));
+ if(f.t==="n"){const a=el("input",{type:"range",id,min:f.a,max:f.b,step:f.s,value:x()}),b=el("input",{type:"number",step:"any",value:num(x())});b.setAttribute("aria-label",f.n+", number");a.oninput=()=>{b.value=num(a.value);ch(+a.value)};b.oninput=()=>{if(b.value!==""&&isFinite(b.value)){a.value=b.value;ch(+b.value)}};r.append(a,b)}
+ else if(f.t==="c"){const a=x(),big=Math.max(1,...a),i=el("input",{type:"color",id,value:hex(a.map(q=>q/big))}),b=el("input",{type:"number",min:0,step:.05,value:num(big),title:"Times"});b.setAttribute("aria-label",f.n+", times");const go=()=>ch(unhex(i.value).map(q=>+(q*(+b.value||0)).toFixed(4)));i.oninput=go;b.oninput=go;r.append(i,b)}
+ else if(f.t==="s"){const a=[].concat(x()),q=a.length<2?[a[0],a[0]]:a,i=q.map((y,j)=>el("input",{type:"number",step:"any",value:num(y),id:j?"":id}));i[1].setAttribute("aria-label",f.n+", second");i.forEach(e=>{e.style.width="50%";e.oninput=()=>{if(i.every(z=>z.value!==""&&isFinite(z.value)))ch(i.map(z=>+z.value))}});r.append(el("div",{className:"two"},...i))}
+ else if(f.t==="b"){const i=el("input",{type:"checkbox",id,checked:!!x()});i.onchange=()=>ch(i.checked?1:0);r.append(el("div",{className:"two"},i))}
+ else{const s=el("select",{id,className:"wide"});for(const [k,n] of f.o)s.append(el("option",{value:k,textContent:n,selected:k===x()}));s.onchange=()=>ch(s.value);r.append(s)}
+ const z=el("button",{className:"reset",textContent:"↺",title:"Back to normal",onclick:()=>{set(f.k,undefined);const n=row(f);r.replaceWith(n);n.querySelector("input,select").focus()}});z.setAttribute("aria-label",f.n+": back to normal");r.append(z);return r}
+/* ---------- the preview: the game's own formulas (port/linux/src/echo_material.c) */
+const gl=$("gl").getContext("webgl2",{antialias:true,preserveDrawingBuffer:true});
+const textures=new Map();let s3tc,rgtc,aniso,white,flat;
+function solid(...c){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(c));return t}
+function texture(name){if(!name)return null;name=name.replace(/\\/g,"/");let t=textures.get(name);if(t)return t.ok?t.tex:null;t={tex:gl.createTexture(),ok:false};textures.set(name,t);const h=files.get("tags/"+name);if(h)h.getFile().then(f=>read(f,t)).then(()=>{t.ok=true;t.done&&t.done.forEach(f=>f())}).catch(e=>say(name+": "+e.message,1));return null}
+async function read(f,t){const b=await f.arrayBuffer(),u=new Uint8Array(b);
+ if(u[0]===0x44&&u[1]===0x44&&u[2]===0x53){const d=new DataView(b),h=d.getUint32(12,1),w=d.getUint32(16,1),n=Math.max(1,d.getUint32(28,1)),c=String.fromCharCode(...u.slice(84,88)),k={DXT1:[s3tc&&s3tc.COMPRESSED_RGBA_S3TC_DXT1_EXT,8],DXT3:[s3tc&&s3tc.COMPRESSED_RGBA_S3TC_DXT3_EXT,16],DXT5:[s3tc&&s3tc.COMPRESSED_RGBA_S3TC_DXT5_EXT,16],ATI2:[rgtc&&rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT,16],BC5U:[rgtc&&rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT,16]}[c];
+  if(!k)throw Error("a DDS has to be DXT1, DXT3, DXT5 or BC5");if(!k[0])throw Error("this computer's browser cannot show this kind of DDS (the game can)");
+  gl.bindTexture(gl.TEXTURE_2D,t.tex);let o=128,W=w,H=h,l=0;for(;l<n;l++){const s=((W+3)>>2)*((H+3)>>2)*k[1];if(o+s>u.length)break;gl.compressedTexImage2D(gl.TEXTURE_2D,l,k[0],W,H,0,u.subarray(o,o+s));o+=s;W=Math.max(1,W>>1);H=Math.max(1,H>>1)}gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,Math.max(0,l-1));t.two=k[0]===(rgtc&&rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT)}
+ else{const i=await createImageBitmap(f,{premultiplyAlpha:"none",colorSpaceConversion:"none"});gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D)}
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8)}
+const VS=`#version 300 es
+in vec3 p;in vec3 n;in vec2 t;uniform mat4 M;out vec3 P,No;out vec2 T;void main(){P=p;No=n;T=t;gl_Position=M*vec4(p,1.);}`;
+const FS=`#version 300 es
+precision highp float;in vec3 P,No;in vec2 T;out vec4 o;uniform vec4 p[18];uniform int model;uniform vec3 eye;
+uniform sampler2D tb,tn,td,tm,tc,ti;
+vec3 lin(vec3 c){return pow(max(c,vec3(0.)),vec3(2.2));}
+vec2 slope(sampler2D m,vec2 uv){return texture(m,uv).xy*2.-1.004;}
+vec3 bump(vec3 N,vec3 q,vec2 uv){vec3 px=dFdx(q),py=dFdy(q);vec2 ux=dFdx(uv),uy=dFdy(uv);vec3 a=cross(py,N),b=cross(N,px),T=a*ux.x+b*uy.x,B=a*ux.y+b*uy.y;
+ float s=sign(dot(px,a))*inversesqrt(max(max(dot(T,T),dot(B,B)),1e-30));vec2 h=slope(tn,uv*p[8].zw);float z=sqrt(max(1.-dot(h,h),.01));h*=p[11].w;h+=slope(td,uv*p[9].xy)*p[6].z;h.y*=p[13].w;return normalize((T*h.x+B*h.y)*s+N*z);}
+float sch(float x){float y=clamp(1.-x,0.,1.),y2=y*y;return y2*y2*y;}
+vec3 spec(vec3 N,vec3 V,vec3 L,vec3 f0,float m){float nl=max(dot(N,L),0.),nv=max(dot(N,V),1e-3);if(nl<=0.)return vec3(0.);
+ if(model==3){float r=max(dot(reflect(-V,N),L),0.);return f0*(pow(r,m)*(m+1.)*.5*nl);}
+ vec3 H=normalize(L+V);
+ if(model==2){float nh=max(dot(N,H),1e-3),vh=max(dot(V,H),1e-3),c2=nh*nh,m2=m*m,D=exp((c2-1.)/(m2*c2))/(m2*c2*c2),G=min(1.,min(2.*nh*nv/vh,2.*nh*nl/vh));return (f0+(1.-f0)*sch(vh))*(D*G/(4.*nv));}
+ float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),a=m*m,a2=a*a,d=nh*nh*(a2-1.)+1.,vis=.5/max(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2),1e-4);return (f0+(1.-f0)*sch(vh))*(a2/(d*d)*vis*nl);}
+vec3 sky(vec3 d,float r){float s=mix(.06,.9,r);vec3 up=mix(vec3(.62,.70,.78),vec3(.20,.33,.58),smoothstep(0.,.9,d.z)),gd=vec3(.34,.24,.16);return mix(gd,up,smoothstep(-s,s,d.z));}
+void main(){vec3 V=normalize(eye-P),N0=normalize(No);if(dot(N0,V)<0.&&!gl_FrontFacing)N0=-N0;vec3 N=bump(N0,P,T);if(dot(N,V)<0.)N=normalize(N-V*(dot(N,V)*1.01));
+ vec3 L[2],C[2];L[0]=normalize(eye*0.+vec3(.55,.45,.75));C[0]=vec3(1.,.93,.82);L[1]=normalize(vec3(-.6,-.5,.25));C[1]=vec3(.42,.47,.55);vec3 am=vec3(.36,.36,.40);
+ vec3 lit=am;for(int i=0;i<2;i++)lit+=C[i]*max(dot(N,L[i]),0.);
+ vec4 b=texture(tb,T*p[8].xy);vec3 al=lin(b.rgb)*p[14].rgb;if(p[11].z>.5){vec3 k=texture(tc,T*p[8].xy).rgb;al*=mix(vec3(1.),lin(p[12].rgb),k.r)*mix(vec3(1.),lin(p[13].rgb),k.g);}
+ float sp=p[1].y*mix(1.,b.a,p[12].w),bl=p[3].w,en=p[1].w,ro=p[2].w,me=p[6].w,gs=1.;
+ if(p[11].x>.5){vec4 s=texture(tm,T*p[9].zw);if(p[11].x<1.5){sp=s.r;bl=s.g;en=s.b;ro=s.a;}else if(p[11].x<2.5){sp*=s.r;en*=s.b;gs=s.g;ro=sqrt(2./(exp2(mix(p[15].x,p[15].y,s.g))+2.));}else{ro=s.g;me=s.b;}}
+ vec3 nx=dFdx(N),ny=dFdy(N);float tu=min(.18,.5*(dot(nx,nx)+dot(ny,ny))),m=clamp(sqrt(ro*ro+tu),.05,1.),fa=max(dot(N,V),0.);vec3 f0;
+ if(model==3){float c=pow(1.-fa,p[6].x),w=mix(p[4].w,p[5].w,c)*mix(.15,1.,gs);f0=mix(mix(p[4].rgb,p[5].rgb,c),al,max(p[6].y,0.));m=max(1.,1./(1./max(w,1.)+tu));}
+ else if(model==5){f0=mix(vec3(.04),al,me)*p[3].rgb;al*=1.-me;}else f0=mix(p[2].rgb,al,bl)*p[3].rgb;
+ vec3 c=al*lin(lit)*p[1].x,A=lin(am);
+ if(model!=1){vec3 s=vec3(0.);for(int i=0;i<2;i++)s+=spec(N,V,L[i],f0,m)*lin(C[i]);c+=s*sp*p[1].z;vec3 g=f0+(max(vec3(1.-min(ro,1.)),f0)-f0)*sch(fa);c+=A*g*sp*p[14].w;c+=lin(sky(reflect(-V,N),ro))*g*en*clamp(lin(lit)*1.5+A,0.,1.);}
+ c+=p[7].rgb*pow(1.-fa,p[7].w)*lin(lit);if(p[10].w>0.)c+=lin(texture(ti,T*p[8].xy).rgb)*p[10].rgb*p[10].w;
+ o=vec4(pow(max(c,vec3(0.)),vec3(1./2.2)),1.);}`;
+const VT=`#version 300 es
+out vec2 T;void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);T=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0.,1.);}`,FT=`#version 300 es
+precision mediump float;in vec2 T;out vec4 o;uniform sampler2D t;uniform int two;void main(){vec3 c=texture(t,T).rgb;if(two==1)c.b=.5+.5*sqrt(max(0.,1.-dot(c.rg*2.-1.,c.rg*2.-1.)));o=vec4(c,1.);}`;
+function program(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}["p","n","t"].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);const u={};return{p,u:n=>u[n]??(u[n]=gl.getUniformLocation(p,n))}}
+let main,flatp,shape=null;const shapes={};
+function vectors(v){const g=k=>k in v?v[k]:DEF[k],q=k=>{const a=[].concat(g(k));return a.length<3?[a[0],a[0],a[0]]:a},w=k=>{const a=[].concat(g(k));return a.length<2?[a[0],a[0]]:a},has=k=>v[k]?1:0,r=q("rim_fresnel_color").map(x=>x*g("rim_fresnel_coefficient"));
+ return new Float32Array([0,0,0,0, g("diffuse_coefficient"),g("specular_coefficient"),g("analytical_specular_contribution"),g("environment_map_specular_contribution"), ...q("fresnel_color"),g("roughness"), ...q("specular_tint"),g("albedo_blend"), ...q("normal_specular_tint"),g("normal_specular_power"), ...q("glancing_specular_tint"),g("glancing_specular_power"),
+ g("fresnel_curve_steepness"),g("albedo_specular_tint_blend"),has("bump_detail_map")*g("bump_detail_coefficient"),g("metallic"), ...r,g("rim_fresnel_power"), ...w("base_map_scale"),...w("bump_map_scale"), ...w("bump_detail_map_scale"),...w("material_texture_scale"), ...q("self_illum_color"),has("self_illum_map")*g("self_illum_intensity"),
+ v.material_texture?{halo3:1,halo4:2,gltf:3}[g("material_texture_layout")]||1:0,has("base_map"),has("change_color_map"),has("bump_map")*g("bump_map_coefficient"), .25,.55,.9,g("specular_mask_from_base_alpha"), .9,.9,.9,g("bump_flip_y")?-1:1, ...q("albedo_color"),g("area_specular_contribution"), ...w("gloss_power_range"),0,0, 0,0,0,0, 0,0,0,0])}
+function buffer(P,No,T,groups){const a=gl.createVertexArray();gl.bindVertexArray(a);[[P,3],[No,3],[T,2]].forEach(([d,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});
+ let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<P.length;i++){lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i])}return{a,groups:groups||[[null,0,P.length/3]],c:lo.map((x,i)=>(x+hi[i])/2),r:Math.hypot(...lo.map((x,i)=>hi[i]-x))/2}}
+function sheet(f,U,W,ru,rv){const P=[],No=[],T=[],e=1e-3,at=(u,v)=>{const p=f(u,v),a=f(u+e,v),b=f(u,v+e),x=a.map((q,i)=>q-p[i]),y=b.map((q,i)=>q-p[i]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],l=Math.hypot(...n)||1;return[p,n.map(q=>q/l),[u*ru,v*rv]]};
+ for(let i=0;i<U;i++)for(let j=0;j<W;j++){const q=[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].map(([a,b])=>at((i+a)/U,Math.min(.9985,Math.max(.0005,(j+b)/W))));for(const [p,n,t] of q){P.push(...p);No.push(...n);T.push(...t)}}return buffer(P,No,T)}
+const PI=Math.PI;function builtin(){shapes["A ball"]=sheet((u,v)=>{const a=u*2*PI,b=v*PI;return[-Math.cos(a)*Math.sin(b),-Math.sin(a)*Math.sin(b),Math.cos(b)].map((x,i)=>i<2?-x:x)},64,40,2,1);
+ shapes["A ring"]=sheet((u,v)=>{const a=u*2*PI,b=-v*2*PI;return[(1+.42*Math.cos(b))*Math.cos(a),(1+.42*Math.cos(b))*Math.sin(a),.42*Math.sin(b)]},80,36,4,1);
+ for(const k of Object.keys(shapes)){const s=shapes[k];s.flip=1}}
+async function meshes(){for(const k of Object.keys(shapes))if(shapes[k].file)delete shapes[k];
+ for(const [p,h] of files)if(/^preview\/.*\.obj$/i.test(p)){try{shapes[p.slice(8,-4)]=Object.assign(obj(await(await h.getFile()).text()),{file:1})}catch(e){say(p+": "+e.message,1)}}
+ const names=Object.keys(shapes).sort((a,b)=>(shapes[b].file||0)-(shapes[a].file||0)),s=$("mesh");s.textContent="";names.forEach(n=>s.append(el("option",{value:n,textContent:n})));choose(names[0])}
+function choose(n){shape=shapes[n];$("mesh").value=n;cam.d=shape.r*(shape.file?2.75:3);cam.c=shape.c.slice();cam.y=shape.file?.5:.9;cam.p=.12}
+function obj(s){const v=[],n=[],t=[],P=[],No=[],T=[],g=[];for(const l of s.split("\n")){const w=l.trim().split(/\s+/);if(w[0]==="v")v.push(w.slice(1,4).map(Number));else if(w[0]==="vn")n.push(w.slice(1,4).map(Number));else if(w[0]==="vt")t.push([+w[1],1-w[2]]);else if(w[0]==="usemtl")g.push([l.trim().slice(7).replace(/\\/g,"/"),P.length/3,0]);
+ else if(w[0]==="f")for(let i=2;i<w.length-1;i++)for(const x of[w[1],w[i],w[i+1]]){const[a,b,c]=x.split("/").map(Number);P.push(...v[a-1]);T.push(...(t[b-1]||[0,0]));No.push(...(n[c-1]||[0,0,1]))}}
+ if(!P.length)throw Error("no faces");if(!g.length)g.push([null,0,0]);g.forEach((q,i)=>q[2]=(i+1<g.length?g[i+1][1]:P.length/3)-q[1]);return buffer(P,No,T,g)}
+const cam={y:.5,p:.12,d:3,c:[0,0,0]};
+function matrix(w,h){const cy=Math.cos(cam.y),sy=Math.sin(cam.y),cp=Math.cos(cam.p),sp=Math.sin(cam.p),f=[-cy*cp,-sy*cp,-sp],r=[-sy,cy,0],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]].map(x=>x),e=cam.c.map((x,i)=>x-f[i]*cam.d),k=1/Math.tan(.33),near=cam.d*.02,far=cam.d*10,a=k*h/w,z=(far+near)/(near-far),y=2*far*near/(near-far),D=(q)=>-(q[0]*e[0]+q[1]*e[1]+q[2]*e[2]);
+ const X=Math.min(a,k),Y=Math.min(k,k*w/h);return{e,m:new Float32Array([X*r[0],Y*u[0],-z*f[0],f[0],X*r[1],Y*u[1],-z*f[1],f[1],X*r[2],Y*u[2],-z*f[2],f[2],X*D(r),Y*D(u),-z*D(f)+y,D(f)])}}
+function draw(){requestAnimationFrame(draw);if(!shape||$("start").style.display!=="none")return;const c=$("gl"),q=Math.min(devicePixelRatio||1,2),w=Math.round(c.clientWidth*q),h=Math.round(c.clientHeight*q);if(!w||!h)return;if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ if($("spin").checked&&!held)cam.y+=.004;gl.viewport(0,0,w,h);gl.clearColor(.145,.17,.175,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const{e,m}=matrix(w,h);gl.useProgram(main.p);gl.uniformMatrix4fv(main.u("M"),false,m);gl.uniform3fv(main.u("eye"),e);["tb","tn","td","tm","tc","ti"].forEach((n,i)=>gl.uniform1i(main.u(n),i));gl.bindVertexArray(shape.a);
+ for(const [name,from,count] of shape.groups){const mt=name&&mats.find(x=>x.name.toLowerCase()===name.toLowerCase())||(name?null:cur),v=mt?mt.v:{material_model:"diffuse_only"};gl.uniform4fv(main.u("p[0]"),vectors(v));gl.uniform1i(main.u("model"),{diffuse_only:1,cook_torrance:2,two_lobe_phong:3,ggx:4,pbr_metallic_roughness:5}[v.material_model]||2);
+  MAPS.forEach(([k],i)=>{gl.activeTexture(gl.TEXTURE0+i);const t=texture(v[k]);gl.bindTexture(gl.TEXTURE_2D,t||(i===1||i===2?flat:i===0?grey:white))});gl.drawArrays(gl.TRIANGLES,from,count)}gl.activeTexture(gl.TEXTURE0)}
+let grey;
+function thumb(c,name){const x=c.getContext("2d");if(!name)return;name=name.replace(/\\/g,"/");const go=()=>{const t=textures.get(name),W=$("gl").width,H=$("gl").height;gl.viewport(0,0,52,52);gl.disable(gl.DEPTH_TEST);gl.useProgram(flatp.p);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.uniform1i(flatp.u("two"),t.two?1:0);
+  const fb=gl.createFramebuffer(),rt=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,rt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,52,52,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rt,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  const px=new Uint8Array(52*52*4),im=x.createImageData(52,52);gl.readPixels(0,0,52,52,gl.RGBA,gl.UNSIGNED_BYTE,px);for(let y=0;y<52;y++)im.data.set(px.subarray((51-y)*208,(52-y)*208),y*208);x.putImageData(im,0,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);gl.deleteTexture(rt);gl.activeTexture(gl.TEXTURE0)};
+ if(texture(name))go();else{const t=textures.get(name);(t.done=t.done||[]).push(go)}}
+let held=false;const G=$("gl");G.onpointerdown=e=>{held=true;G.setPointerCapture(e.pointerId)};G.onpointerup=G.onpointercancel=()=>held=false;G.onpointermove=e=>{if(!held)return;if(e.shiftKey||e.buttons&6){const s=cam.d*.0012;cam.c[2]+=e.movementY*s;cam.c[0]+=Math.sin(cam.y)*e.movementX*s;cam.c[1]-=Math.cos(cam.y)*e.movementX*s}else{cam.y-=e.movementX*.008;cam.p=Math.min(1.5,Math.max(-1.5,cam.p+e.movementY*.008))}};
+G.onwheel=e=>{e.preventDefault();cam.d*=Math.exp(e.deltaY*.001);if(shape)cam.d=Math.min(shape.r*8,Math.max(shape.r*.25,cam.d))};G.oncontextmenu=e=>e.preventDefault();
+$("open").onclick=$("open2").onclick=openFolder;$("mesh").onchange=e=>choose(e.target.value);$("save").onclick=()=>save(cur);
+$("revert").onclick=async()=>{cur.v=parse(cur.first);cur.text=cur.first;props();await save(cur)};
+$("live").onchange=()=>{if($("live").checked)mats.filter(m=>m.dirty).forEach(save)};
+$("new").onclick=()=>{$("askname").value=cur?cur.name.split("/").slice(0,-1).join("\\")+"\\":"";$("ask").returnValue="";$("ask").showModal()};
+$("ask").onclose=()=>{if($("ask").returnValue==="yes")create($("askname").value).catch(e=>say("Could not make it: "+e.message,1))};
+$("askname").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("ask").close("yes")}};
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"){e.preventDefault();if(cur)save(cur)}});addEventListener("beforeunload",e=>{if(mats.some(m=>m.dirty))e.preventDefault()});
+if(!gl||!window.showDirectoryPicker){$("unable").hidden=false;$("unable").textContent=gl?"This browser cannot change files in a folder. Open this page in Microsoft Edge or Google Chrome.":"This browser has no 3D graphics (WebGL 2).";$("open").disabled=$("open2").disabled=true}
+if(gl){s3tc=gl.getExtension("WEBGL_compressed_texture_s3tc");rgtc=gl.getExtension("EXT_texture_compression_rgtc");aniso=gl.getExtension("EXT_texture_filter_anisotropic");white=solid(255,255,255,255);flat=solid(128,128,255,255);grey=solid(150,150,150,255);main=program(VS,FS);flatp=program(VT,FT);builtin();draw()}
+</script>
+</body>
+</html>

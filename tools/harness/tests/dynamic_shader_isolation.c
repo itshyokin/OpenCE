@@ -10,7 +10,10 @@ struct nv2a_vertex_lighting;
 struct nv2a_pixel_shader_key;
 struct plasma_occlusion_uniforms { int enabled; };
 struct modern_shadow_uniforms { int light; };
-struct program_entry { GLuint program; int plasma_model_slots; struct plasma_occlusion_uniforms plasma_occlusion; struct modern_shadow_uniforms modern_shadow; unsigned int uploaded_plasma_mask; };
+struct program_entry { GLuint program; int plasma_model_slots; struct plasma_occlusion_uniforms plasma_occlusion; struct modern_shadow_uniforms modern_shadow; unsigned int uploaded_plasma_mask; int echo_material; };
+static int echo_active;
+static int echo_material_model(void) { return echo_active; }
+static void echo_material_bind(int location) { (void)location; }
 static struct { const char *dump_shaders; } debug_settings;
 static int requests, pp = 1, fail_compile, fail_link, last_lit, last_optional;
 static BOOL surface_bloom_enabled;
@@ -47,7 +50,7 @@ static char *nv2a_vertex_shader_to_glsl(const DWORD *words, unsigned long count,
  return result;
 }
 static GLuint shader_deferred(int kind, const char *source, const char *label)
-{ requests++; return fail_compile && source[0]=='1' ? 0 : requests; }
+{ requests++; return (fail_compile && source[0]=='1') || (fail_compile==2 && source[1]=='1') ? 0 : requests; }
 static BOOL per_pixel_lighting(void) { return pp; }
 static GLuint fragment_shader_get(const struct nv2a_pixel_shader_key *key);
 struct shadow_program_pair;
@@ -251,6 +254,32 @@ int main(int argc, char **argv)
   CHECK(draw_program_get(&program,FALSE,&key,1) && key.per_pixel_lighting==2 && key.plasma_model, "ordinary enhanced lighting survives shadow failure");
 #else
   CHECK(enhanced && !key.modern_shadow && !shadow_attempts, "GLES excludes shadow variants");
+#endif
+  return 0;
+ }
+ if (!strcmp(argv[1], "material"))
+ {
+  pp=0;
+  stock=draw_program_get(&program,FALSE,&key,0);
+  CHECK(stock && !key.echo_material && !key.per_pixel_lighting,"no material: the map's shader, lit as the player chose");
+  echo_active=2;
+  enhanced=draw_program_get(&program,FALSE,&key,0);
+#ifndef HALO_GLES
+  CHECK(enhanced && key.echo_material==2 && key.per_pixel_lighting==2,"a material lights its own model for each pixel");
+  shadow_mask=1;
+  CHECK(draw_program_get(&program,FALSE,&key,0) && key.echo_material==2 && key.modern_shadow==3,"and has modern shadows");
+  shadow_mask=0;
+  program.shadow_model=FALSE;
+  CHECK(draw_program_get(&program,FALSE,&key,0)==stock && !key.echo_material,"no world position, no material");
+  program.shadow_model=TRUE;
+  echo_active=0;
+  CHECK(draw_program_get(&program,FALSE,&key,0)==stock && !key.echo_material && !key.per_pixel_lighting,"the next model is as it was");
+  echo_active=2; fail_compile=2;
+  memset(&program,0,sizeof(program)); program.lighting.lights=2; program.shadow_model=TRUE;
+  draw_program_get(&program,FALSE,&key,0);
+  CHECK(!key.echo_material && !key.per_pixel_lighting,"a program the driver refuses leaves the map's shader");
+#else
+  CHECK(enhanced==stock && !key.echo_material,"GLES has no materials");
 #endif
   return 0;
  }

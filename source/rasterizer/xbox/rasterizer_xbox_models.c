@@ -124,6 +124,7 @@ symbols in this file:
 #include "rasterizer/xbox/rasterizer_xbox_internal.h"
 #include "rasterizer/xbox/rasterizer_xbox_models.h"
 #include "held_weapon_lighting.h" /* port: port/linux/game/held_weapon_lighting.c */
+#include "echo_materials.h" /* port: port/linux/game/echo_materials.c */
 #include "modern_shadows.h" /* port: receiver-specific shadow maps */
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
 
@@ -2360,6 +2361,17 @@ void _rasterizer_model_draw(
 						shader_model->model.flags,
 						_shader_model_true_atmospheric_fog_bit));
 
+				/* port: Echo Ops' materials (echo_materials.c): both of the
+				draws below, two-sided's too. */
+				{
+					real_rgb_color const *change_colors =
+						local_parameters->animation.colors;
+
+					echo_materials_draw_begin(
+						shader,
+						&global_window_parameters.camera.position.x,
+						change_colors ? &change_colors->red : NULL);
+				}
 				/* port: boost only the optional AR display material draw. */
 				ammo_counter_lighting_draw_begin(shader, pixel_shader.rgb_outputs[7]);
 
@@ -2453,6 +2465,7 @@ void _rasterizer_model_draw(
 				}
 				/* port: restore the display output before fog or another material. */
 				ammo_counter_lighting_draw_end();
+				echo_materials_draw_end(); /* port */
 			}
 
 			if (local_environment_fog_screen_flag)

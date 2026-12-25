@@ -32,6 +32,7 @@ back until mods_enable true, or until the map changes.
 #include "cseries.h"
 #include "main/console.h"
 #include "mods.h"
+#include "echo_materials.h"
 #include "mcc_cache.h"
 
 #include <stdlib.h>
@@ -244,6 +245,8 @@ void mods_tags_loaded(
 	goes, and nothing of it is written over the new map's tags) */
 	if (mods_globals.map_loaded)
 		mods_let_go(FALSE);
+	/* (Echo Ops' materials change no tag, so MCC's maps have them too) */
+	echo_materials_tags_unloaded();
 	/* MCC owns its converted tags. Leave mods inactive, including console
 	and menu reapplication, until an Xbox or Custom Edition map loads. */
 	if (mcc_level_name(map_name))
@@ -273,6 +276,7 @@ static void mods_let_go(
 	mod_sounds_tags_unloaded();
 	mod_bitmaps_tags_unloaded();
 	mod_models_tags_unloaded(give_back);
+	echo_materials_tags_unloaded();
 	mod_strings_tags_unloaded();
 	mods_globals.map_loaded = FALSE;
 	mods_globals.enabled = FALSE;

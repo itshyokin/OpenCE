@@ -41,7 +41,7 @@ def executable(android=False, fault=None):
 
 
 @pytest.mark.parametrize('android', [False, True])
-@pytest.mark.parametrize('case', ['toggle', 'failure', 'surface_bloom', 'unmarked', 'gpu', 'shadows', 'unmarked_shadow', 'environment', 'combined'])
+@pytest.mark.parametrize('case', ['toggle', 'failure', 'surface_bloom', 'unmarked', 'gpu', 'shadows', 'unmarked_shadow', 'environment', 'combined', 'material'])
 def test_isolation(case, android):
     status, output = run(executable(android), case)
     assert status == 0, output

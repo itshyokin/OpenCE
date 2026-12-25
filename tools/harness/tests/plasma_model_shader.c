@@ -28,7 +28,7 @@ static void check_point_receiver(int plasma, int mode)
 	const char *lookup;
 	int slot;
 
-	model_lighting(&pixel, 1, plasma, mode, FALSE);
+	model_lighting(&pixel, 1, plasma, mode, FALSE, FALSE);
 	lookup = strstr(pixel.buffer, "modern_model(xWorldPosition,strength,cone)");
 	CHECK(lookup, "the receiver uses the light's own strength and cone");
 	CHECK((strstr(pixel.buffer, "beam_visibility(xWorldPosition)") != NULL) == (mode == 5),
@@ -154,7 +154,7 @@ int main(int argc, char **argv)
 	}
 #ifndef HALO_GLES
 	CHECK(distant_receivers > 0, "stock distant-only model shadow receivers exercised");
-	model_lighting(&pixel, 0, 0, 3, FALSE);
+	model_lighting(&pixel, 0, 0, 3, FALSE, FALSE);
 	CHECK(strstr(pixel.buffer, "in vec3 xWorldPosition") && strstr(pixel.buffer, "modern_environment_visibility(i,xWorldPosition)") &&
 		strstr(pixel.buffer, "distant.x") && strstr(pixel.buffer, "distant.y") &&
 		!strstr(pixel.buffer, "vec3 to_light") && !strstr(pixel.buffer, "modern_model("),
@@ -167,12 +167,12 @@ int main(int argc, char **argv)
 	free(pixel.buffer);memset(&pixel, 0, sizeof(pixel));
 	modern_shadow_emit(&pixel, 5, 2, TRUE);
 	modern_spot_emit(&pixel, TRUE);
-	model_lighting(&pixel, 1, 0, 5, TRUE);
+	model_lighting(&pixel, 1, 0, 5, TRUE, FALSE);
 	CHECK(strstr(pixel.buffer, "if(!model_covered)return 1.") && strstr(pixel.buffer, "if(!model_covered)return 0.") &&
 		strstr(pixel.buffer, "if (!model_covered) n = vec3(0.0)"), "masked fragments bypass each shadow filter");
 	free(pixel.buffer);memset(&pixel, 0, sizeof(pixel));
 	modern_spot_emit(&pixel, FALSE);
-	model_lighting(&pixel, 1, 0, 5, FALSE);
+	model_lighting(&pixel, 1, 0, 5, FALSE, FALSE);
 	CHECK(!strstr(pixel.buffer, "model_covered"), "ordinary models and beams omit the coverage path");
 	free(pixel.buffer);memset(&pixel, 0, sizeof(pixel));
 	for (enabled = 0; enabled < 2; enabled++)
@@ -184,7 +184,7 @@ int main(int argc, char **argv)
 	CHECK(recognized >= 2, "real two-point-light programs tested");
 	for (enabled = 0; enabled < 2; enabled++)
 	{
-		model_lighting(&pixel, 1, enabled, 0, FALSE);
+		model_lighting(&pixel, 1, enabled, 0, FALSE, FALSE);
 		CHECK(!strstr(pixel.buffer, "modern_model(") && !strstr(pixel.buffer, "visibility["),
 			"unshadowed lights use neither receiver nor visibility slots");
 #ifdef HALO_ANDROID
@@ -202,7 +202,7 @@ int main(int argc, char **argv)
 		}
 		free(pixel.buffer);
 		memset(&pixel, 0, sizeof(pixel));
-		model_lighting(&pixel, 0, enabled, 0, FALSE);
+		model_lighting(&pixel, 0, enabled, 0, FALSE, FALSE);
 		CHECK(!strstr(pixel.buffer, "plasma_") && !strstr(pixel.buffer, "xWorldPosition"), "ambient-only models unchanged");
 		free(pixel.buffer);
 		memset(&pixel, 0, sizeof(pixel));

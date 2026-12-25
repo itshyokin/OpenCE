@@ -29,6 +29,7 @@ Conventions carried over from the Xbox:
 #include "../game/map_loading.h"
 #include "plasma_model_shader.h"
 #include "modern_shadows.h"
+#include "echo_material.h"
 #ifdef HALO_WINDOWS
 #include "bsp_light_index_batch.h"
 #endif
@@ -784,6 +785,8 @@ struct program_entry
 	struct program_entry *next;
 	GLuint vertex_shader;
 	GLuint fragment_shader;
+	/* Echo Ops' material's numbers (echo_material.h), or -1 */
+	int echo_material;
 	/* port: the entry of the same two GLSL sources, made first under other
 	shaders' names, whose program this pair's draws use (program_get); NULL
 	for an entry of its own */
@@ -5260,6 +5263,7 @@ static void program_initialize(struct program_entry *entry, BOOL plasma_model, B
 	entry->depth_bias = glGetUniformLocation(entry->program, "depth_bias");
 	entry->blend_constant = glGetUniformLocation(entry->program, "blend_constant");
 	entry->model_lights = glGetUniformLocation(entry->program, "model_lights");
+	echo_material_program(entry->program, &entry->echo_material);
 #ifndef HALO_GLES
 	entry->modern_shadow.light = -1;
 	entry->model_detail_blend = modern_shadow ? glGetUniformLocation(entry->program, "model_detail_blend") : -1;
@@ -5457,7 +5461,11 @@ static struct program_entry *draw_program_get(struct vertex_shader_object *progr
 	key->plasma_model = 0;
 	key->per_pixel_lighting = 0;
 	key->modern_shadow = 0;
+	key->echo_material = 0;
 #ifndef HALO_GLES
+	/* (a program whose world position is not known has the map's shader) */
+	if (program->shadow_model && !*failed)
+		key->echo_material = (unsigned char)echo_material_model();
 	key->modern_shadow = (unsigned char)modern_shadows_world_stage();
 	if (program->shadow_model &&
 		(modern_shadows_model_mask() || modern_environment_model_active())) key->modern_shadow = 3;
@@ -5503,7 +5511,7 @@ try_shadow_program:
 	key->per_pixel_lighting = 0;
 	key->plasma_model = 0;
 #endif
-	if (program->lighting.lights && !*failed && per_pixel_lighting())
+	if (program->lighting.lights && !*failed && (per_pixel_lighting() || key->echo_material))
 	{
 		key->per_pixel_lighting = (unsigned char)program->lighting.lights;
 		key->plasma_model = (unsigned char)plasma_model;
@@ -5514,10 +5522,13 @@ try_shadow_program:
 			platform_log("GPU: vertex shader %lu cannot be lit for each pixel here (refer to the shader log above): "
 				"lit for each vertex", program->id);
 			*failed = TRUE;
+			key->echo_material = 0;
 			key->per_pixel_lighting = 0;
 			key->plasma_model = 0;
 		}
 	}
+	if (!key->per_pixel_lighting)
+		key->echo_material = 0;
 	if (!entry)
 		entry = draw_program_link(vertex_shader_get(program, immediate, FALSE, plasma_model), key, plasma_model);
 	return entry;
@@ -6863,6 +6874,7 @@ static struct program_entry *prepare_draw(BOOL immediate)
 #ifndef HALO_GLES
 	if (key.modern_shadow) modern_shadow_bind(&entry->modern_shadow);
 #endif
+	if (key.echo_material) echo_material_bind(entry->echo_material);
 	/* the lights of a draw lit for each pixel, from the same registers, when
 	any of them changed since the program last had them */
 	if (entry->model_lights >= 0 && entry->model_lights_serial != constants_serial)

@@ -20,6 +20,7 @@ Register values are clamped to [-1, 1] between stages, as on the hardware.
 #include "modern_shadows.h"
 #include "port_config.h"
 #include "mcc_environment_shader.h"
+#include "echo_material.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -604,7 +605,8 @@ world position the vertex program hands on and the same constants
 terms, clamped where the programs clamp them. The diffuse alpha, which the
 programs write apart (0, or planar fog's), is kept. */
 
-static void model_lighting(struct xgpu_text *text, BOOL point_lights, BOOL plasma_model, int modern_shadow, BOOL early_coverage)
+static void model_lighting(struct xgpu_text *text, BOOL point_lights, BOOL plasma_model, int modern_shadow, BOOL early_coverage,
+	BOOL echo)
 {
 	int light;
 #ifdef HALO_GLES
@@ -628,13 +630,14 @@ static void model_lighting(struct xgpu_text *text, BOOL point_lights, BOOL plasm
 		vertices' normals have, as the programs light by it unnormalized
 		(shorter than 1 on some models: the first-person weapons) */
 		"\tvec3 n = xWorldNormal.xyz * (xWorldNormal.w * inversesqrt(max(dot(xWorldNormal.xyz, xWorldNormal.xyz), 1.0e-24)));\n"
-		"%s%s"
+		"%s%s%s"
 		/* the ambient light, the first distant light, which also lights the
 		back by the translucency, and the second */
 		"\tfloat facing = dot(n, -model_lights[7].xyz);\n"
 		"\tvec3 light = model_lights[11].xyz + max(max(facing, -facing * model_lights[0].z), 0.0) * model_lights[8].xyz%s +\n"
 		"\t\tmax(dot(n, -model_lights[9].xyz), 0.0) * model_lights[10].xyz%s;\n",
-		XGPU_MODEL_LIGHT_COUNT, (point_lights || modern_shadow) ? "in vec3 xWorldPosition;\n" : "",
+		XGPU_MODEL_LIGHT_COUNT, (point_lights || modern_shadow || echo) ? "in vec3 xWorldPosition;\n" : "",
+		echo ? "\tn = echo_normal(n, xWorldPosition, xT0.xy / max(xT0.w, 1.0e-6));\n" : "",
 		early_coverage ? "\tif (!model_covered) n = vec3(0.0);\n" : "",
 		modern_shadow ? "\tvec4 sunlight = sun_light(xWorldPosition,n,false,0.);\n"
 			"\tvec2 distant = vec2(1.);\n"
@@ -642,6 +645,15 @@ static void model_lighting(struct xgpu_text *text, BOOL point_lights, BOOL plasm
 			"\tfor (int i=0; i<count; i++) distant[i] = modern_environment_visibility(i,xWorldPosition);\n" : "",
 		modern_shadow ? " * distant.x * (1.-sunlight.a)" : "",
 		modern_shadow ? " * distant.y * (1.-sunlight.a)" : "");
+	/* the same lights' directions and colors, for the material's highlights */
+	if (echo)
+		xgpu_text_append(text,
+			"\techo_n = n; echo_ambient = model_lights[11].xyz;\n"
+			"\techo_l[0] = -model_lights[7].xyz; echo_c[0] = model_lights[8].xyz%s;\n"
+			"\techo_l[1] = -model_lights[9].xyz; echo_c[1] = model_lights[10].xyz%s;\n"
+			"\techo_c[2] = echo_c[3] = vec3(0.0); echo_l[2] = echo_l[3] = vec3(0.0, 0.0, 1.0);\n",
+			modern_shadow ? " * distant.x * (1.-sunlight.a) + sunlight.rgb" : "",
+			modern_shadow ? " * distant.y * (1.-sunlight.a)" : "");
 	if (modern_shadow == 5) xgpu_text_append(text,"\tlight *= fixture_visibility(xWorldPosition,n,false);\n");
 	if (modern_shadow) xgpu_text_append(text,"\tlight += sunlight.rgb;\n");
 	/* A shadow map can cover more of the model than the light reaches.
@@ -683,13 +695,21 @@ static void model_lighting(struct xgpu_text *text, BOOL point_lights, BOOL plasm
 			"clamp(dot(l, -model_lights[%d].xyz) * model_lights[%d].w + model_lights[%d].w, 0.0, 1.0)",
 			first + 1, first + 1, first + 2);
 		if (!modern_shadow) xgpu_text_append(text, " *\n\t\t\tmodel_lights[%d].xyz", first + 2);
-		xgpu_text_append(text, ";\n\t}\n");
+		xgpu_text_append(text, ";\n");
+		if (echo)
+			xgpu_text_append(text,
+				"\t\techo_l[%d] = l;\n"
+				"\t\techo_c[%d] = model_lights[%d].xyz * (max(1.0 - distance_squared * model_lights[%d].w, 0.0) *\n"
+				"\t\t\tclamp(dot(l, -model_lights[%d].xyz) * model_lights[%d].w + model_lights[%d].w, 0.0, 1.0));\n",
+				light + 2, light + 2, first + 2, first, first + 1, first + 1, first + 2);
+		xgpu_text_append(text, "\t}\n");
 	}
 	if (point_lights && modern_shadow)
 		xgpu_text_append(text,
 			"\tvec2 visibility = modern_model(xWorldPosition,strength,cone);\n"
 			"\tlight += strength[0] * visibility[0] * cone[0] * model_lights[3].xyz;\n"
-			"\tlight += strength[1] * visibility[1] * cone[1] * model_lights[6].xyz;\n");
+			"\tlight += strength[1] * visibility[1] * cone[1] * model_lights[6].xyz;\n%s",
+			echo ? "\techo_c[2] *= visibility[0]; echo_c[3] *= visibility[1];\n" : "");
 	xgpu_text_append(text, "\treturn clamp(light, 0.0, 1.0);\n}\n");
 }
 
@@ -1031,9 +1051,15 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 	if (key->modern_shadow == 4 || key->modern_shadow == 5) modern_spot_emit(&text, early_coverage);
 	if (key->modern_shadow == 4) xgpu_text_append(&text,"in vec3 beamWorldPosition;\n");
 #endif
+	if (key->per_pixel_lighting && key->echo_material)
+	{
+		xgpu_text_append(&text, "vec3 echo_n;\n");
+		echo_material_emit(&text, key->echo_material, key->sampler_type[3] == _xgpu_sampler_cube);
+	}
 	if (key->per_pixel_lighting)
 		model_lighting(&text, key->per_pixel_lighting == 2, key->plasma_model,
-			(key->modern_shadow == 3 || key->modern_shadow == 5) ? key->modern_shadow : 0, early_coverage);
+			(key->modern_shadow == 3 || key->modern_shadow == 5) ? key->modern_shadow : 0, early_coverage,
+			key->echo_material != 0);
 	xgpu_text_append(&text,
 		"float signed_byte(float x)\n"
 		"{\n"
@@ -1075,6 +1101,11 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 		xgpu_text_append(&text, "\tt%d *= modern_world((xT%d.xyz-vec3(0.5))*modern_extent,t%d);\n",
 			key->modern_shadow, key->modern_shadow, key->modern_shadow);
 #endif
+
+	/* the material's own surface, before the combiners reuse t0 */
+	if (key->per_pixel_lighting && key->echo_material)
+		xgpu_text_append(&text,
+			"\tvec3 echo_color = echo_shade(v0.rgb, echo_n, xWorldPosition, xT0.xy / max(xT0.w, 1.0e-6), t0) + ps_c0[1].rgb * t2.g;\n");
 
 	/* the fog register: rgb is the fog color, alpha the fog factor */
 	if (key->fog_enable)
@@ -1134,6 +1165,9 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 		combiner_stage(&text, state, stage, key->mcc_bump_attenuation);
 	}
 
+	/* (r0 is the surface's color, which the final combiner fogs) */
+	if (key->per_pixel_lighting && key->echo_material)
+		xgpu_text_append(&text, "\tr0.rgb = echo_color;\n");
 	if (final_abcd == 0 && final_efg == 0)
 	{
 		xgpu_text_append(&text, "\tvec4 result = r0;\n");

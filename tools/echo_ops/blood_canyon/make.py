@@ -40,6 +40,12 @@ for i in range(27, -1, -1):
 o += ['-E', 'player_starting_locations[*]']
 edit(SCN, *o)
 
+# the Halo 4 Chief, when his tags are among the folders given
+CHIEF = any(os.path.exists(os.path.join(s, 'characters/echo_ops/chief/chief.biped')) for s in SRC)
+if CHIEF:
+    copy('globals/globals.globals')
+    edit('globals/globals.globals', '-S', 'player_information[0].unit', r'characters\echo_ops\chief\chief.biped')
+
 o = Ops()
 o.add('player_starting_profile', 1)
 p = 'player_starting_profile[0].'
@@ -54,7 +60,7 @@ starts = [(89.5, -153.5, 0.35), (92.5, -149.4, 0.55), (91.8, -150.6, 0.65), (97.
 o.add('player_starting_locations', len(starts))
 for i, s in enumerate(starts):
     k = f'player_starting_locations[{i}].'
-    o.set(k + 'position', s); o.set(k + 'facing', 98); o.set(k + 'type_0', 'none')
+    o.set(k + 'position', s); o.set(k + 'facing', round(math.radians(125), 4)); o.set(k + 'type_0', 'none')
 
 # a rack of every weapon beside the start
 weapons = {'assault rifle': (60, 240), 'pistol': (12, 60), 'shotgun': (12, 24), 'sniper rifle': (4, 20),
@@ -73,6 +79,7 @@ actors = [r'characters\marine_armored\marine_armored assault rifle',
           r'characters\jackal\jackal minor plasma pistol',
           r'characters\elite\elite minor\elite minor plasma rifle',
           r'characters\elite\elite major\elite major plasma rifle']
+if CHIEF: actors.append(r'characters\echo_ops\chief\spartan assault rifle')
 o.add('actor_palette', len(actors))
 for i, a in enumerate(actors): o.set(f'actor_palette[{i}].reference', a + '.actor_variant')
 
@@ -102,11 +109,12 @@ def encounter(n, name, team, squads, positions, placed):
         o.add(s + 'starting_locations', len(at))
         for j, q in enumerate(at):
             l = s + f'starting_locations[{j}].'
-            o.set(l + 'position', q); o.set(l + 'facing', face)
+            o.set(l + 'position', q); o.set(l + 'facing', round(math.radians(face), 4))
             o.set(l + 'actor_type', 65535); o.set(l + 'command_list', 65535)
-o.add('encounters', 3)
+o.add('encounters', 4 if CHIEF else 3)
 encounter(0, 'marines', 'human', [('squad', 0, 4, 4, RED[4:9], 130)], RED + MID, True)
 encounter(1, 'patrol', 'covenant', [('grunts', 1, 3, 5, MID[0:5], -50), ('elite', 4, 1, 2, MID[5:8], -50)], MID + RED[:8], False)
 encounter(2, 'base', 'covenant', [('grunts', 2, 3, 5, BLUE[0:5], -50), ('jackals', 3, 2, 4, BLUE[5:9], -50),
                                   ('elites', 4, 1, 2, BLUE[10:12], -50), ('leader', 5, 1, 1, BLUE[12:13], -50)], BLUE + MID, False)
+if CHIEF: encounter(3, 'spartans', 'human', [('fireteam', 6, 2, 2, [(92.5, -149.4, .75), (91.8, -150.6, .85)], 125)], RED + MID, True)
 edit(SCN, *o)

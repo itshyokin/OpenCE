@@ -40,6 +40,7 @@ OBJECTS.C
 #include "main/console.h"
 #include "interface/terminal.h"
 #include "math/periodic_functions.h"
+#include "rasterizer/rasterizer.h" /* port: RASTERIZER_MAXIMUM_NODES_PER_MODEL */
 #include "memory/memory_pool.h"
 #include "models/model_animation_definitions.h"
 #include "models/model_definitions.h"
@@ -2348,6 +2349,76 @@ real_matrix4x3 *object_get_world_matrix(
 	return matrix;
 }
 
+/* port: inverse_kinematics_adjust_matrices for the skeletons of later games.
+It takes an arm's bones to point along their own x axis, and moves the upper
+arm, the forearm and the hand alone, which is all that Halo's own bipeds have.
+Here the bones may point any way, and the nodes below them (fingers, helpers)
+go with them. */
+static void inverse_kinematics_large_model(
+	struct model *model,
+	real_matrix4x3 *desired_hand_matrix,
+	short shoulder_node_index,
+	short elbow_node_index,
+	short hand_node_index,
+	real_matrix4x3 *node_matrices)
+{
+	short const arm[3] = { shoulder_node_index, elbow_node_index, hand_node_index };
+	real_matrix4x3 aimed[3]; /* the arm's nodes, turned so that x is along the bone */
+	real_matrix4x3 moves[3]; /* from where each was to where it is */
+	real_matrix4x3 inverse;
+	short index;
+
+	for (index = 0; index<3; index++)
+	{
+		aimed[index] = node_matrices[arm[index]];
+		if (index<2)
+		{
+			real_matrix4x3 *matrix = &aimed[index];
+			real_point3d const *end = &node_matrices[arm[index+1]].position;
+
+			matrix->forward.i = end->x-matrix->position.x;
+			matrix->forward.j = end->y-matrix->position.y;
+			matrix->forward.k = end->z-matrix->position.z;
+			if (normalize3d(&matrix->forward)==0.0f)
+				return;
+			/* (whichever other axis is not along it) */
+			if (fabs(dot_product3d(&matrix->forward, &matrix->left))>0.9f)
+				matrix->left = matrix->up;
+			cross_product3d(&matrix->forward, &matrix->left, &matrix->up);
+			normalize3d(&matrix->up);
+			cross_product3d(&matrix->up, &matrix->forward, &matrix->left);
+		}
+		matrix4x3_inverse(&aimed[index], &moves[index]);
+	}
+	inverse_kinematics_adjust_matrices(desired_hand_matrix, &aimed[0], &aimed[1], &aimed[2]);
+	for (index = 0; index<3; index++)
+	{
+		inverse = moves[index];
+		matrix4x3_multiply(&aimed[index], &inverse, &moves[index]);
+	}
+	for (index = 0; index<model->nodes.count; index++)
+	{
+		short ancestor = index;
+		short depth;
+
+		for (depth = 0; depth<MAXIMUM_NODES_PER_MODEL && VALID_INDEX(ancestor, model->nodes.count); depth++)
+		{
+			short part = ancestor==arm[2] ? 2 : ancestor==arm[1] ? 1 : ancestor==arm[0] ? 0 : NONE;
+
+			if (part!=NONE)
+			{
+				real_matrix4x3 before = node_matrices[index];
+
+				matrix4x3_multiply(&moves[part], &before, &node_matrices[index]);
+				break;
+			}
+			ancestor = TAG_BLOCK_GET_ELEMENT(&model->nodes, ancestor, struct model_node)->parent_node_index;
+		}
+	}
+
+	return;
+}
+
 void object_inverse_kinematics(
 	long hand_object_index,
 	char *hand_marker_name,
@@ -2379,11 +2450,27 @@ void object_inverse_kinematics(
 		{
 			matrix4x3_inverse(&hand_marker.node_matrix, &desired_hand_matrix);
 			matrix4x3_multiply(&grip_marker.matrix, &desired_hand_matrix, &desired_hand_matrix);
-			inverse_kinematics_adjust_matrices(
-				&desired_hand_matrix,
-				&node_matrices[desired_hand_index],
-				&node_matrices[hand_parent_node_index],
-				&node_matrices[hand_node_index]);
+			/* port: a model of more nodes than the original game could draw (a
+			later game's skeleton) */
+			if (hand_model->nodes.count>=RASTERIZER_MAXIMUM_NODES_PER_MODEL &&
+				hand_model->nodes.count<=MAXIMUM_NODES_PER_MODEL)
+			{
+				inverse_kinematics_large_model(
+					hand_model,
+					&desired_hand_matrix,
+					desired_hand_index,
+					hand_parent_node_index,
+					hand_node_index,
+					node_matrices);
+			}
+			else
+			{
+				inverse_kinematics_adjust_matrices(
+					&desired_hand_matrix,
+					&node_matrices[desired_hand_index],
+					&node_matrices[hand_parent_node_index],
+					&node_matrices[hand_node_index]);
+			}
 		}
 	}
 

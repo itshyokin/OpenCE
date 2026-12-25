@@ -213,6 +213,10 @@ struct nv2a_pixel_shader_key
 	unsigned char shadow_filter;
 	/* a z-sprite draw whose only observable output is additive RGB */
 	unsigned char additive_zsprite;
+	/* Echo Ops' material's lighting model (echo_material.h), or 0; it
+	takes the diffuse lighting's place, so only with per_pixel_lighting */
+	unsigned char echo_material;
+	unsigned char unused[3];
 };
 
 char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key);
