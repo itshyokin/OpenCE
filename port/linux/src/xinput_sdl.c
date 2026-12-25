@@ -700,7 +700,7 @@ static const char *const binding_settings[NUMBER_OF_HALO_KEYBOARD_ACTIONS] =
 	"controls.reload", "controls.zoom", "controls.switch_weapon", "controls.switch_grenade", "controls.action",
 	"controls.flashlight", "controls.scoreboard", "controls.pause", "controls.screenshot",
 	"controls.push_to_talk", "controls.chat", "controls.team_chat", "controls.vote_yes", "controls.vote_no",
-	"controls.teammate_names",
+	"controls.teammate_names", "controls.sprint",
 };
 
 static const struct
@@ -1103,6 +1103,7 @@ static void test_input_gamepad(XINPUT_GAMEPAD *pad)
 	static int checked;
 	static int seed = -1;
 	static int looking;
+	static int running;
 	double t;
 	int index;
 
@@ -1145,6 +1146,19 @@ static void test_input_gamepad(XINPUT_GAMEPAD *pad)
 			seed = atoi(setting + 5);
 			looking = 1;
 		}
+		/* (Echo Ops: straight ahead, and with the crouch button, which
+		sprints at the full stick: port/linux/game/sprint.c) */
+		else if (!strcmp(setting, "forward"))
+			running = 1;
+		else if (!strcmp(setting, "sprint"))
+			running = 2;
+	}
+	if (running)
+	{
+		pad->sThumbLY = 32767;
+		if (running == 2)
+			pad->wButtons |= XINPUT_GAMEPAD_LEFT_THUMB;
+		return;
 	}
 	if (test_input_menu[0])
 	{

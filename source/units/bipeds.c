@@ -279,6 +279,7 @@ symbols in this file:
 #include "mcc_seats.h" /* port: port/linux/game/mcc_seats.c */
 #include "mcc_script_effects.h" /* port: MCC campaign effects and host-owned possession */
 #include "mcc_movement.h" /* port: MCC weapon-authored movement penalties */
+#include "sprint.h" /* port: Echo Ops' sprint */
 
 /* port: port/linux/game/network_objects.c's (a client deletes the host's
 objects on the host's word alone) */
@@ -3826,6 +3827,7 @@ static void biped_update_moving(
 				physics.movement_desired.k = 0.f;
 				/* port: MCC-only input scaling; legacy player physics is unchanged. */
 				mcc_movement_apply(biped_index, &physics.movement_desired);
+				physics.movement_desired.i *= sprint_movement_scale(biped_index); /* port: sprint.c */
 				physics.airborne_acceleration_maximum =
 					player_information->airborne_acceleration / TICKS_PER_SECOND;
 				if (!TEST_FLAG(

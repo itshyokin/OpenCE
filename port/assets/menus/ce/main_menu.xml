@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The PC version's menus: ui\shell\main_menu (tools/ce_menus.py) -->
+<!-- Echo Ops' main menu, changed from OpenCE's (AGPL-3.0-or-later) -->
+<!-- Move an item by its x and y; the screen is 640 by 480 -->
 <menus root="main_menu/main_menu">
 	<widget name="main_menu/blueline" controller="1" width="192" height="2" bitmap="bitmaps/blue">
 	</widget>
@@ -14,7 +15,7 @@
 		<on event="created" run="main menu intialize" label="ring_loop"/>
 		<on event="back" open="main_menu/quit_select/quit_screen"/>
 		<on event="b" open="main_menu/quit_select/quit_screen"/>
-		<child widget="main_menu/halo_logo" y="28"/>
+		<child widget="main_menu/halo_logo" y="36"/>
 		<child widget="main_menu/main_menu_select_list"/>
 		<child widget="main_menu/build_number" x="450" y="400"/>
 	</widget>
@@ -52,12 +53,12 @@
 	<widget name="main_menu/main_menu_select_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_items" description="main_menu/main_menu_list_ext_desc">
 		<data input="main menu fake animate"/>
 		<on event="down"/>
-		<child widget="main_menu/main_menu_item_load_camp" x="194" y="247"/>
-		<child widget="main_menu/main_menu_item_multiplayer" x="192" y="283"/>
-		<child widget="main_menu/main_menu_item_profile" x="192" y="319"/>
-		<child widget="main_menu/main_menu_item_settings" x="192" y="355"/>
-		<child widget="main_menu/main_menu_item_mods" x="192" y="391"/>
-		<child widget="main_menu/main_menu_item_quit_game" x="192" y="427"/>
+		<child widget="main_menu/main_menu_item_load_camp" x="18" y="254"/>
+		<child widget="main_menu/main_menu_item_multiplayer" x="18" y="288"/>
+		<child widget="main_menu/main_menu_item_profile" x="18" y="322"/>
+		<child widget="main_menu/main_menu_item_settings" x="18" y="356"/>
+		<child widget="main_menu/main_menu_item_mods" x="18" y="390"/>
+		<child widget="main_menu/main_menu_item_quit_game" x="18" y="424"/>
 	</widget>
 	<widget name="main_menu/new_campaign_creating_profile" width="640" height="480" flags="pass_unhandled_to_focused_child no_history" auto_close="1">
 		<on event="deleted" run="new campaign decision" open="main_menu/new_campaign_saving_profile"/>

@@ -214,6 +214,7 @@ symbols in this file:
 #include "passenger_camera.h" /* port: port/linux/game/passenger_camera.c; after the limit2d alias above */
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
 #include "dualsense_game.h" /* port: port/linux/game/dualsense_game.c */
+#include "sprint.h" /* port: port/linux/game/sprint.c */
 
 /* ---------- constants */
 
@@ -1437,6 +1438,10 @@ static void get_local_player_input_blob(
 							effective_buttons[_button_crouch]);
 					}
 				}
+
+				/* port: Echo Ops' sprint (port/linux/game/sprint.c) */
+				sprint_control_update(gamepad_index, player->unit_index,
+					effective_buttons[_button_crouch] != 0);
 
 				/* port: the fire control's pull, not how long it is held
 				(input_abstraction_port_primary_trigger) */

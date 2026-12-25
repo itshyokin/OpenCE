@@ -2733,6 +2733,7 @@ static struct
 	{ "controls.strafe_right", L"STRAFE RIGHT", 0 },
 	{ "controls.jump", L"JUMP", 0 },
 	{ "controls.crouch", L"CROUCH", 0 },
+	{ "controls.sprint", L"SPRINT", 0 },
 	{ "controls.fire", L"FIRE", 1 },
 	{ "controls.throw_grenade", L"THROW GRENADE", 1 },
 	{ "controls.melee", L"MELEE", 1 },
@@ -2949,7 +2950,7 @@ static boolean controls_back(struct widget_instance *widget, boolean *widget_del
 tag) for each of controls[], in order; NONE where it has none */
 static short const control_label_strings[] =
 {
-	1, 2, 3, 4, 16, 17, 9, 10, 14, 13, 19, 12, 11, 20, 18, 26, 0x7000, 27, 0x7003, 23, 23, 24, 0x7001, 0x7002
+	1, 2, 3, 4, 16, 17, 0x7004, 9, 10, 14, 13, 19, 12, 11, 20, 18, 26, 0x7000, 27, 0x7003, 23, 23, 24, 0x7001, 0x7002
 };
 
 /* "controls update menu": the group's rows, their bindings (the one left

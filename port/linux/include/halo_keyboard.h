@@ -49,6 +49,8 @@ enum halo_keyboard_action
 	/* (hides and shows teammates' names above their heads:
 	source/interface/hud.c) */
 	HALO_KEYBOARD_TEAMMATE_NAMES,
+	/* (sprinting: port/linux/game/sprint.c) */
+	HALO_KEYBOARD_SPRINT,
 	NUMBER_OF_HALO_KEYBOARD_ACTIONS
 };
 

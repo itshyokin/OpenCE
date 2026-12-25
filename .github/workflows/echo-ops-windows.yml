@@ -1,0 +1,32 @@
+# Echo Ops: the Windows game alone (OpenCE's build.yml builds every platform)
+name: Echo Ops Windows
+on:
+  push:
+    branches: [echo-ops]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install ninja
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -OutFile ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
+          if ((Get-FileHash ninja.zip -Algorithm SHA256).Hash -ne "F550FEC705B6D6FF58F2DB3C374C2277A37691678D6ABA463ADCBB129108467A") { throw "ninja.zip: unexpected SHA-256" }
+          Expand-Archive ninja.zip -DestinationPath "$env:RUNNER_TEMP\tools"
+          Remove-Item ninja.zip
+          "$env:RUNNER_TEMP\tools" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - uses: actions/checkout@v4
+      - name: Build
+        run: python tools/ci_build.py windows release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: echo-ops-windows
+          path: dist/halo-windows-release
+          retention-days: 30

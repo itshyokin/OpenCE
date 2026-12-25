@@ -589,6 +589,9 @@ static const struct config_setting config_settings[] =
 		"Jumping (and skipping cutscenes)." },
 	{ "controls.crouch", _config_string, CROUCH_KEYS, "HALO_KEY_CROUCH", _environment_value, _platform_all,
 		"Crouching." },
+	{ "controls.sprint", _config_string, "\"Left Shift\"", "HALO_KEY_SPRINT", _environment_value, _platform_all,
+		"Sprinting while moving forward (game.sprint). On a controller, press\n"
+		"the crouch button with the stick pushed all the way forward." },
 	{ "controls.fire", _config_string, "\"Mouse Left\"", "HALO_KEY_FIRE", _environment_value, _platform_all,
 		"Firing." },
 	{ "controls.throw_grenade", _config_string, "\"Mouse Right, G\"", "HALO_KEY_THROW_GRENADE", _environment_value,
@@ -668,6 +671,12 @@ static const struct config_setting config_settings[] =
 		"if the host offers a map matching a signed listing.\n"
 		"Native builds can also try HaloNet and its mirrors for the same version.\n"
 		"Off uses installed maps and cached listings and previews." },
+	{ "game.sprint", _config_boolean, "true", "HALO_SPRINT", _environment_value, _platform_all,
+		"Echo Ops: hold controls.sprint while moving forward to run faster.\n"
+		"Firing, throwing, reloading, zooming and crouching stop it. It works\n"
+		"in campaign and split screen, not yet in network games." },
+	{ "game.sprint_speed", _config_real, "1.4", "HALO_SPRINT_SPEED", _environment_value, _platform_all,
+		"How much faster than running a sprint is (1.0 to 2.0)." },
 	{ "game.custom_edition", _config_boolean, "true", "HALO_CUSTOM_EDITION", _environment_value, _platform_all,
 		"Show Halo Custom Edition maps in the Custom Edition tab. Put maps\n"
 		"in custom_maps or one folder below it. Put any local copies of\n"
@@ -1519,7 +1528,8 @@ static const struct config_setting config_settings[] =
 		"network tests); \"look:<seed>\" stands still, only turning and looking\n"
 		"up and down; \"menu:<buttons>\" presses menu buttons one a second (a,\n"
 		"b, x, y, lb, rb, lt, rt, up, down, left, right, start, back or wait,\n"
-		"separated by spaces or commas), for testing the menus; empty for none." },
+		"separated by spaces or commas), for testing the menus; \"forward\" runs\n"
+		"straight ahead and \"sprint\" sprints; empty for none." },
 	{ "debug.virtual_gamepads", _config_integer, "0", "HALO_VIRTUAL_GAMEPADS", _environment_value, _platform_desktop,
 		"Attach this many SDL virtual gamepads (0 to 4), which the game takes for\n"
 		"gamepads plugged in, for testing split screen; debug.virtual_gamepad_script\n"
