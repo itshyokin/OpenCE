@@ -60,7 +60,7 @@ starts = [(89.5, -153.5, 0.35), (92.5, -149.4, 0.55), (91.8, -150.6, 0.65), (97.
 o.add('player_starting_locations', len(starts))
 for i, s in enumerate(starts):
     k = f'player_starting_locations[{i}].'
-    o.set(k + 'position', s); o.set(k + 'facing', round(math.radians(125), 4)); o.set(k + 'type_0', 'none')
+    o.set(k + 'position', s); o.set(k + 'facing', round(math.radians(58), 4)); o.set(k + 'type_0', 'none')
 
 # a rack of every weapon beside the start
 weapons = {'assault rifle': (60, 240), 'pistol': (12, 60), 'shotgun': (12, 24), 'sniper rifle': (4, 20),
