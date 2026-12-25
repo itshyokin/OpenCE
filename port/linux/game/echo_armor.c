@@ -12,7 +12,9 @@ have been, are drawn with it instead of the model that the map gives them.
 
 Only what is drawn changes. The nodes, hit volumes, markers and animations are
 the map's, so a level's player needs the bones that the pieces are for;
-others' keep their look.
+others' keep their look. Halo's own Spartan, the campaign's and its
+cinematics' Chief, has other bones: the armor's nodes are put on them as it is
+drawn (echo_armor_nodes).
 
 The menu's preview is a view of its own, drawn over the finished frame.
 */
@@ -30,6 +32,7 @@ The menu's preview is a view of its own, drawn over the finished frame.
 #include "objects/objects.h"
 #include "units/units.h"
 #include "game/players.h"
+#include "game/game_engine.h"
 #include "rasterizer/rasterizer.h"
 #include "render/render.h"
 #include "render/render_cameras.h"
@@ -58,6 +61,12 @@ void platform_log(const char *format, ...);
 #define ARMOR_FOLDER "characters\\echo_ops\\armor\\"
 #define UNDERSUIT "undersuit\\techsuit"
 #define DEFAULT_SET "chief"
+/* a woman's pieces are in a folder of their own; the helmets are for all */
+#define FEMALE_FOLDER "female\\"
+#define FEMALE_DEFAULT_SET "warrior"
+#define BODY_SETTING "armor.body"
+/* the Chief's helmet in his hand, at the campaign's end */
+#define HELMET_PROP "scenery\\cyborg_helmet\\cyborg_helmet"
 /* the suit under the armor: the Chief's own look, and the one that the
 player's colors paint, which goes with any other chest */
 #define CHIEF_SUIT_SHADER "characters\\echo_ops\\chief\\shaders\\techsuit"
@@ -83,7 +92,16 @@ enum
 	/* models made before, that a frame may still draw from */
 	NUMBER_OF_OLD_MODELS = 6,
 	/* the units that local players are and were last, whose bodies lie about */
-	NUMBER_OF_LOOKS = 16
+	NUMBER_OF_LOOKS = 16,
+
+	_body_male = 0,
+	_body_female,
+	NUMBER_OF_BODIES,
+
+	/* poses made for this frame and the last few */
+	NUMBER_OF_POSES = 64,
+	NUMBER_OF_ARMOR_NODES = 59,
+	NUMBER_OF_CAMPAIGN_NODES = 19
 };
 
 static char const *const slot_names[NUMBER_OF_SLOTS] =
@@ -100,7 +118,7 @@ static char const *const color_settings[NUMBER_OF_COLORS] =
 };
 static char const *const row_labels[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
-	"FULL SET", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "ARMS", "LEGS", "PRIMARY COLOR",
+	"BODY", "FULL SET", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "ARMS", "LEGS", "PRIMARY COLOR",
 	"SECONDARY COLOR", "VISOR COLOR", "LIGHTS COLOR"
 };
 
@@ -190,8 +208,28 @@ struct armor_set
 {
 	char name[MAXIMUM_SET_NAME];
 	/* each slot's file, and the first-person one (NONE: it has none) */
-	long files[NUMBER_OF_SLOTS];
+	long files[NUMBER_OF_BODIES][NUMBER_OF_SLOTS];
 	long hands[NUMBER_OF_SLOTS];
+};
+
+/* a node of the armor's on the bones of Halo's own Spartan */
+struct armor_bone
+{
+	char const *name;
+	short first, second; /* (NONE: the first alone) */
+	real weight; /* the first's */
+	real places[2][12];
+};
+#include "echo_armor_bones.inl"
+typedef char verify_armor_bones[NUMBEROF(armor_bones) == NUMBER_OF_ARMOR_NODES ? 1 : -1];
+
+/* (the bones that armor_bones counts) */
+static char const *const campaign_nodes[NUMBER_OF_CAMPAIGN_NODES] =
+{
+	"bip01 pelvis", "bip01 l thigh", "bip01 r thigh", "bip01 spine", "bip01 l calf", "bip01 r calf",
+	"bip01 spine1", "bip01 l clavicle", "bip01 l foot", "bip01 neck", "bip01 r clavicle", "bip01 r foot",
+	"bip01 head", "bip01 l upperarm", "bip01 r upperarm", "bip01 l forearm", "bip01 r forearm",
+	"bip01 l hand", "bip01 r hand"
 };
 
 /* ---------- globals */
@@ -201,7 +239,7 @@ static struct
 	struct armor_set sets[MAXIMUM_SETS];
 	short set_count;
 	unsigned long scans;
-	long undersuit, hands_undersuit, pose;
+	long undersuits[NUMBER_OF_BODIES], hands_undersuit, pose;
 
 	/* the map's table of tags, and the one with ours after it */
 	struct cache_file_tag_instance *original, *table;
@@ -214,6 +252,11 @@ static struct
 
 	long base_model; /* the map's own of these bones, NONE for none */
 	long base_hands; /* and its first-person hands, once drawn */
+	/* Halo's own Spartan of this map, whose bones the armor is put on */
+	long campaign_model;
+	long helmet_model; /* and the helmet that he takes off */
+	real_matrix4x3 poses[NUMBER_OF_POSES][NUMBER_OF_ARMOR_NODES];
+	short poses_next;
 	struct model *body, *hands;
 	struct model *old[NUMBER_OF_OLD_MODELS];
 	short old_next;
@@ -222,6 +265,7 @@ static struct
 	long units[NUMBER_OF_LOOKS];
 	short units_next;
 	real_rgb_color colors[NUMBER_OF_COLORS];
+	real_rgb_color team_colors[NUMBER_OF_COLORS];
 
 	struct
 	{
@@ -303,22 +347,44 @@ static void pieces_find(
 	{
 		char const *path = port_mods_file_key(file) + skip;
 		boolean hands = !strncmp(path, "hands\\", 6);
+		size_t female = !strncmp(path, FEMALE_FOLDER, strlen(FEMALE_FOLDER)) ? strlen(FEMALE_FOLDER) : 0;
 		char name[MAXIMUM_SET_NAME];
 		short slot;
 
-		if (piece_path(hands ? path + 6 : path, &slot, name))
+		if (piece_path(hands ? path + 6 : path + female, &slot, name))
 		{
 			struct armor_set *set = set_named(name, TRUE);
 
 			if (set)
-				(hands ? set->hands : set->files)[slot] = file;
+			{
+				if (hands)
+					set->hands[slot] = file;
+				else
+					set->files[female ? _body_female : _body_male][slot] = file;
+			}
 		}
 	}
-	armor.undersuit = port_mods_file_find(ARMOR_FOLDER UNDERSUIT ".gbxmodel", map);
+	armor.undersuits[_body_male] = port_mods_file_find(ARMOR_FOLDER UNDERSUIT ".gbxmodel", map);
+	armor.undersuits[_body_female] = port_mods_file_find(ARMOR_FOLDER FEMALE_FOLDER UNDERSUIT ".gbxmodel", map);
 	armor.hands_undersuit = port_mods_file_find(ARMOR_FOLDER "hands\\" UNDERSUIT ".gbxmodel", map);
 	armor.pose = port_mods_file_find(ARMOR_FOLDER "pose.gbxmodel", map);
-	if (armor.undersuit < 0)
+	if (armor.undersuits[_body_male] < 0)
 		armor.set_count = 0;
+}
+
+static short body_chosen(
+	void)
+{
+	return armor.undersuits[_body_female] >= 0 && !csstrcasecmp(config_string(BODY_SETTING), "female") ?
+		_body_female : _body_male;
+}
+
+/* a set's piece for the body chosen, NONE for none */
+static long set_piece(
+	struct armor_set const *set,
+	short slot)
+{
+	return set->files[slot == _slot_helmet ? _body_male : body_chosen()][slot];
 }
 
 /* the set chosen for a slot: one that has the piece, the default else */
@@ -328,11 +394,14 @@ static struct armor_set *slot_set(
 	struct armor_set *set = set_named(config_string(slot_settings[slot]), FALSE);
 	short index;
 
-	if (set && set->files[slot] != NONE)
+	if (set && set_piece(set, slot) != NONE)
+		return set;
+	set = body_chosen() == _body_female ? set_named(FEMALE_DEFAULT_SET, FALSE) : NULL;
+	if (set && set_piece(set, slot) != NONE)
 		return set;
 	for (index = 0; index < armor.set_count; index++)
 	{
-		if (armor.sets[index].files[slot] != NONE)
+		if (set_piece(&armor.sets[index], slot) != NONE)
 			return &armor.sets[index];
 	}
 	return NULL;
@@ -426,7 +495,7 @@ static void models_make(
 	if (!armor.table || !armor.set_count)
 		return;
 	colors_read();
-	body[body_count++] = armor.undersuit;
+	body[body_count++] = armor.undersuits[body_chosen()];
 	if (armor.hands_undersuit >= 0)
 		hands[hands_count++] = armor.hands_undersuit;
 	for (slot = 0; slot < NUMBER_OF_SLOTS; slot++)
@@ -434,7 +503,7 @@ static void models_make(
 		struct armor_set const *set = slot_set(slot);
 
 		if (set)
-			body[body_count++] = set->files[slot];
+			body[body_count++] = set_piece(set, slot);
 		if (set && hands_count && set->hands[slot] != NONE)
 			hands[hands_count++] = set->hands[slot];
 	}
@@ -449,7 +518,7 @@ static void models_make(
 	armor.body = made;
 	armor.body_tag = *made;
 	/* (the hands are the map's own, by their nodes, once they are seen) */
-	if (hands_count && base && armor.base_hands != NONE)
+	if (hands_count && armor.base_hands != NONE)
 	{
 		made = mod_models_assemble(model_definition_get(armor.base_hands), hands, hands_count, shader_tag, &reason);
 		if (!made)
@@ -485,6 +554,25 @@ static void tag_set(
 	instance->base_address = definition;
 }
 
+/* Halo's own Spartan, which the campaign's levels and their cinematics have
+(others, like the marines, have the same bones' names) */
+static boolean campaign_model_is(
+	long model_index)
+{
+	struct model const *model = model_definition_get(model_index);
+	long index;
+
+	if (model->nodes.count != NUMBER_OF_CAMPAIGN_NODES ||
+		strncmp(tag_get_name(model_index), "characters\\cyborg", 17))
+		return FALSE;
+	for (index = 0; index < NUMBER_OF_CAMPAIGN_NODES; index++)
+	{
+		if (csstrcasecmp(TAG_BLOCK_GET_ELEMENT(&model->nodes, index, struct model_node)->name, campaign_nodes[index]))
+			return FALSE;
+	}
+	return TRUE;
+}
+
 void echo_armor_tags_loaded(
 	void)
 {
@@ -495,7 +583,7 @@ void echo_armor_tags_loaded(
 	armor.body = armor.hands = NULL;
 	memset(armor.old, 0, sizeof(armor.old));
 	armor.table = NULL;
-	armor.base_model = armor.base_hands = NONE;
+	armor.base_model = armor.base_hands = armor.campaign_model = armor.helmet_model = NONE;
 	for (index = 0; index < NUMBER_OF_LOOKS; index++)
 		armor.units[index] = NONE;
 	armor.scans = (unsigned long)-1;
@@ -507,14 +595,19 @@ void echo_armor_tags_loaded(
 	/* the map's model of these bones, and the look that the shaders start
 	from (its reflection above all): that model's, else any of the map's */
 	tag_iterator_new(&iterator, MODELS_GROUP_TAG);
-	while (armor.base_model == NONE && (index = tag_iterator_next(&iterator)) != NONE)
+	while ((index = tag_iterator_next(&iterator)) != NONE)
 	{
-		if (mod_models_nodes_are(model_definition_get(index), armor.undersuit))
+		if (armor.base_model == NONE && mod_models_nodes_are(model_definition_get(index), armor.undersuits[_body_male]))
 			armor.base_model = index;
+		if (armor.campaign_model == NONE && campaign_model_is(index))
+			armor.campaign_model = index;
+		if (!strcmp(tag_get_name(index), HELMET_PROP) && model_definition_get(index)->nodes.count == 1)
+			armor.helmet_model = index;
 	}
-	if (armor.base_model != NONE)
+	if (armor.base_model != NONE || armor.campaign_model != NONE)
 	{
-		struct model const *model = model_definition_get(armor.base_model);
+		struct model const *model =
+			model_definition_get(armor.base_model != NONE ? armor.base_model : armor.campaign_model);
 
 		for (index = 0; !template_shader && index < model->shaders.count; index++)
 		{
@@ -566,7 +659,8 @@ void echo_armor_tags_loaded(
 	cache_files_set_tag_instances(armor.table, armor.original_count + NUMBER_OF_ARMOR_TAGS);
 	models_make();
 	platform_log("armor: %d sets; this map's player %s", (int)armor.set_count,
-		armor.base_model != NONE ? tag_get_name(armor.base_model) : "has other bones");
+		armor.base_model != NONE ? tag_get_name(armor.base_model) :
+		armor.campaign_model != NONE ? tag_get_name(armor.campaign_model) : "has other bones");
 }
 
 /* (after mod_models_tags_unloaded, which frees every model) */
@@ -584,18 +678,20 @@ void echo_armor_tags_unloaded(
 	armor.table = armor.original = NULL;
 	armor.body = armor.hands = NULL;
 	memset(armor.old, 0, sizeof(armor.old));
-	armor.base_model = NONE;
+	armor.base_model = armor.campaign_model = armor.helmet_model = NONE;
 }
 
 /* ---------- who wears it */
 
-/* (a body keeps its armor when its player has another) */
+/* (a body keeps its armor when its player has another. In the campaign,
+Halo's own Spartan is always the Chief, in its cinematics too, where he is no
+player's unit) */
 static boolean worn(
 	long object_index)
 {
 	short index;
 
-	if (!armor.body || armor.base_model == NONE || object_index == NONE)
+	if (!armor.body || (armor.base_model == NONE && armor.campaign_model == NONE) || object_index == NONE)
 		return FALSE;
 	if (armor.stale)
 		models_make();
@@ -622,8 +718,115 @@ long echo_armor_model(
 	long object_index,
 	long model_index)
 {
-	return armor.body && model_index == armor.base_model && worn(object_index) ?
-		armor.table[armor.first_tag + MAXIMUM_ARMOR_SHADERS].tag_index : model_index;
+	if (!armor.body || model_index == NONE)
+		return model_index;
+	if ((model_index == armor.campaign_model || model_index == armor.helmet_model) && !game_engine_running())
+	{
+		if (armor.stale)
+			models_make();
+	}
+	else if ((model_index != armor.base_model && model_index != armor.campaign_model) || !worn(object_index))
+		return model_index;
+	return armor.table[armor.first_tag + MAXIMUM_ARMOR_SHADERS].tag_index;
+}
+
+/* a place in a node's space (forward, left, up and position) in the world's */
+static void node_place(
+	real_matrix4x3 const *node,
+	real const *local,
+	real *place)
+{
+	short axis;
+
+	for (axis = 0; axis < 4; axis++)
+	{
+		real const *v = &local[axis * 3];
+		real *out = &place[axis * 3];
+
+		out[0] = (node->forward.i * v[0] + node->left.i * v[1] + node->up.i * v[2]) * node->scale;
+		out[1] = (node->forward.j * v[0] + node->left.j * v[1] + node->up.j * v[2]) * node->scale;
+		out[2] = (node->forward.k * v[0] + node->left.k * v[1] + node->up.k * v[2]) * node->scale;
+	}
+	place[9] += node->position.x;
+	place[10] += node->position.y;
+	place[11] += node->position.z;
+}
+
+static void pose_node(
+	real_matrix4x3 *node,
+	real const *place)
+{
+	node->scale = 1.f;
+	set_real_vector3d(&node->forward, place[0], place[1], place[2]);
+	set_real_vector3d(&node->left, place[3], place[4], place[5]);
+	set_real_vector3d(&node->up, place[6], place[7], place[8]);
+	node->position.x = place[9];
+	node->position.y = place[10];
+	node->position.z = place[11];
+}
+
+/* the nodes that its armor is drawn with: the object's own, or for Halo's own
+Spartan the armor's, put on them */
+real_matrix4x3 const *echo_armor_nodes(
+	long object_index,
+	long model_index,
+	real_matrix4x3 const *nodes)
+{
+	real_matrix4x3 *pose;
+	long index;
+
+	if (!nodes || (model_index != armor.campaign_model && model_index != armor.helmet_model) ||
+		echo_armor_model(object_index, model_index) == model_index)
+		return nodes;
+	pose = armor.poses[armor.poses_next];
+	armor.poses_next = (short)((armor.poses_next + 1) % NUMBER_OF_POSES);
+	if (model_index == armor.helmet_model)
+	{
+		/* the helmet alone: the rest is drawn in to a point inside it */
+		static real const nothing[12] = { 0.f };
+		real place[12];
+
+		node_place(nodes, nothing, place);
+		for (index = 0; index < NUMBER_OF_ARMOR_NODES; index++)
+			pose_node(&pose[index], place);
+		node_place(nodes, armor_helmet_place, place);
+		pose_node(&pose[ARMOR_HEAD_NODE], place);
+		return pose;
+	}
+	for (index = 0; index < NUMBER_OF_ARMOR_NODES; index++)
+	{
+		struct armor_bone const *bone = &armor_bones[index];
+		real place[2][12];
+		short carrier, axis;
+
+		for (carrier = 0; carrier < (bone->second == NONE ? 1 : 2); carrier++)
+		{
+			real_matrix4x3 const *node = &nodes[carrier ? bone->second : bone->first];
+			node_place(node, bone->places[carrier], place[carrier]);
+		}
+		if (bone->second != NONE)
+		{
+			/* between the two, each axis as long as it was */
+			for (axis = 0; axis < 4; axis++)
+			{
+				real *a = &place[0][axis * 3], *b = &place[1][axis * 3];
+				real length = (real)sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), mixed;
+
+				a[0] = a[0] * bone->weight + b[0] * (1.f - bone->weight);
+				a[1] = a[1] * bone->weight + b[1] * (1.f - bone->weight);
+				a[2] = a[2] * bone->weight + b[2] * (1.f - bone->weight);
+				mixed = (real)sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+				if (axis < 3 && mixed > .0001f)
+				{
+					a[0] *= length / mixed;
+					a[1] *= length / mixed;
+					a[2] *= length / mixed;
+				}
+			}
+		}
+		pose_node(&pose[index], place[0]);
+	}
+	return pose;
 }
 
 long echo_armor_hands(
@@ -646,7 +849,21 @@ real_rgb_color const *echo_armor_colors(
 	long object_index,
 	real_rgb_color const *colors)
 {
-	return worn(object_index) ? armor.colors : colors;
+	long model_index;
+
+	if (!armor.body || object_index == NONE)
+		return colors;
+	model_index = object_definition_get(object_get(object_index)->definition_index)->object.model.index;
+	if (echo_armor_model(object_index, model_index) == model_index)
+		return colors;
+	/* (a team's color is its players') */
+	if (game_engine_running() && game_engine_has_teams() && colors)
+	{
+		memcpy(armor.team_colors, armor.colors, sizeof(armor.team_colors));
+		armor.team_colors[0] = colors[0];
+		return armor.team_colors;
+	}
+	return armor.colors;
 }
 
 /* ---------- the menu */
@@ -696,7 +913,7 @@ static struct armor_set *whole_set(
 
 	for (slot = 0; whole && slot < NUMBER_OF_SLOTS; slot++)
 	{
-		if (whole->files[slot] != NONE && slot_set(slot) != whole)
+		if (set_piece(whole, slot) != NONE && slot_set(slot) != whole)
 			return NULL;
 	}
 	return whole;
@@ -712,7 +929,7 @@ void echo_armor_row_text(
 	struct armor_set const *set = slot != NONE ? slot_set(slot) : row == _echo_armor_row_set ? whole_set() : NULL;
 
 	*label = row >= 0 && row < NUMBER_OF_ECHO_ARMOR_ROWS ? row_labels[row] : "";
-	csstrncpy(value, "CUSTOM", size);
+	csstrncpy(value, row == _echo_armor_row_body ? body_chosen() == _body_female ? "FEMALE" : "MALE" : "CUSTOM", size);
 	if (set)
 		name_shown(set->name, value, size);
 	for (index = 0; color != NONE && index < palettes[color].count; index++)
@@ -731,7 +948,15 @@ boolean echo_armor_row_step(
 
 	if (!echo_armor_available())
 		return FALSE;
-	if (color != NONE)
+	if (row == _echo_armor_row_body)
+	{
+		if (armor.undersuits[_body_female] < 0)
+			return FALSE;
+		/* (each piece stays as chosen, for the body that has it) */
+		config_write(BODY_SETTING, body_chosen() == _body_female ? "male" : "female");
+		armor.stale = TRUE;
+	}
+	else if (color != NONE)
 	{
 		char text[16];
 
@@ -750,17 +975,17 @@ boolean echo_armor_row_step(
 		struct armor_set *set = slot != NONE ? slot_set(slot) : whole_set();
 		short first = set ? (short)(set - armor.sets) : 0, tries;
 
-		/* (a full set is one that has a helmet: some have only that) */
+		/* (a full set is one that has a chest for this body) */
 		for (index = first, tries = 0; tries < armor.set_count; tries++)
 		{
 			index = (short)((index + direction + armor.set_count) % armor.set_count);
-			if (armor.sets[index].files[slot != NONE ? slot : _slot_helmet] != NONE)
+			if (set_piece(&armor.sets[index], slot != NONE ? slot : _slot_chest) != NONE)
 				break;
 		}
 		if (slot != NONE)
 			config_write(slot_settings[slot], armor.sets[index].name);
 		for (slot = slot != NONE ? NUMBER_OF_SLOTS : 0; slot < NUMBER_OF_SLOTS; slot++)
-			config_write(slot_settings[slot], armor.sets[index].files[slot] != NONE ? armor.sets[index].name :
+			config_write(slot_settings[slot], set_piece(&armor.sets[index], slot) != NONE ? armor.sets[index].name :
 				set_named("warrior", FALSE) ? "warrior" : DEFAULT_SET);
 		armor.stale = TRUE;
 	}
@@ -789,6 +1014,7 @@ static struct
 	real height, extent, turn;
 } const row_views[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
+	{ .35f, .95f, 0.f },
 	{ .35f, .95f, 0.f }, { .615f, .32f, 0.f }, { .55f, .34f, -.6f }, { .55f, .34f, .6f }, { .50f, .40f, 0.f },
 	{ .42f, .50f, 0.f }, { .19f, .46f, 0.f }, { .35f, .95f, 0.f }, { .35f, .95f, 0.f }, { .615f, .32f, 0.f },
 	{ .50f, .42f, 0.f }
@@ -829,7 +1055,7 @@ void echo_armor_preview_draw(
 	if (pose_scans != armor.scans)
 	{
 		pose_scans = armor.scans;
-		pose_count = mod_models_nodes_read(armor.pose >= 0 ? armor.pose : armor.undersuit, pose, MAXIMUM_NODES_PER_MODEL);
+		pose_count = mod_models_nodes_read(armor.pose >= 0 ? armor.pose : armor.undersuits[_body_male], pose, MAXIMUM_NODES_PER_MODEL);
 	}
 	if (pose_count < armor.body_tag.nodes.count)
 		return;

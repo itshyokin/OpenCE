@@ -14,7 +14,8 @@ docs/echo_armor.md).
 /* the menu's rows */
 enum
 {
-	_echo_armor_row_set = 0,
+	_echo_armor_row_body = 0,
+	_echo_armor_row_set,
 	_echo_armor_row_helmet,
 	_echo_armor_row_shoulder_left,
 	_echo_armor_row_shoulder_right,
@@ -35,6 +36,7 @@ void echo_armor_tags_unloaded(void);
 /* the model and colors that a unit is drawn with: the armor's when a local
 player wears it, else those given */
 long echo_armor_model(long object_index, long model_index);
+struct real_matrix4x3 const *echo_armor_nodes(long object_index, long model_index, struct real_matrix4x3 const *nodes);
 long echo_armor_hands(long unit_index, long model_index);
 real_rgb_color const *echo_armor_colors(long object_index, real_rgb_color const *colors);
 

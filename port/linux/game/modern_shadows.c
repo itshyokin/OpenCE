@@ -837,10 +837,11 @@ static int object_model_caster(long object_index, struct object_datum *object, i
 	if (definition->object.model.index == NONE) return 1;
 	camouflage = caster_camouflage(object_index, object, projected_root);
 	if (camouflage >= 1.f) return 1;
-	model = model_definition_get(echo_armor_model(object_index, definition->object.model.index));
+	model = model_definition_get(definition->object.model.index);
 	if (model->nodes.count < 0 || (unsigned long)model->nodes.count > object->object.node_matrices.size / sizeof(real_matrix4x3)) return 0;
 	object_function_values_for_render(object_index, values);
-	return model_caster(model, object_get_node_matrices(object_index), object->object.region_permutations,
+	model = model_definition_get(echo_armor_model(object_index, definition->object.model.index));
+	return model_caster(model, echo_armor_nodes(object_index, definition->object.model.index, object_get_node_matrices(object_index)), object->object.region_permutations,
 		object->object.forced_shader_permutation_index, values, views, flashlight_object,
 		model_flag_team_flags(object->definition_index, &object->object), camouflage);
 }

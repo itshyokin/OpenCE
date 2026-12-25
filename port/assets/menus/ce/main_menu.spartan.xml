@@ -17,16 +17,17 @@
 	<widget name="main_menu/spartan/armor_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_children">
 		<data input="port armor update"/>
 		<child widget="main_menu/spartan/armor_row_0" x="20" y="73"/>
-		<child widget="main_menu/spartan/armor_row_1" x="20" y="103"/>
-		<child widget="main_menu/spartan/armor_row_2" x="20" y="133"/>
-		<child widget="main_menu/spartan/armor_row_3" x="20" y="163"/>
-		<child widget="main_menu/spartan/armor_row_4" x="20" y="193"/>
-		<child widget="main_menu/spartan/armor_row_5" x="20" y="223"/>
-		<child widget="main_menu/spartan/armor_row_6" x="20" y="253"/>
-		<child widget="main_menu/spartan/armor_row_7" x="20" y="283"/>
-		<child widget="main_menu/spartan/armor_row_8" x="20" y="313"/>
-		<child widget="main_menu/spartan/armor_row_9" x="20" y="343"/>
-		<child widget="main_menu/spartan/armor_row_10" x="20" y="373"/>
+		<child widget="main_menu/spartan/armor_row_1" x="20" y="100"/>
+		<child widget="main_menu/spartan/armor_row_2" x="20" y="128"/>
+		<child widget="main_menu/spartan/armor_row_3" x="20" y="155"/>
+		<child widget="main_menu/spartan/armor_row_4" x="20" y="183"/>
+		<child widget="main_menu/spartan/armor_row_5" x="20" y="210"/>
+		<child widget="main_menu/spartan/armor_row_6" x="20" y="237"/>
+		<child widget="main_menu/spartan/armor_row_7" x="20" y="265"/>
+		<child widget="main_menu/spartan/armor_row_8" x="20" y="292"/>
+		<child widget="main_menu/spartan/armor_row_9" x="20" y="320"/>
+		<child widget="main_menu/spartan/armor_row_10" x="20" y="347"/>
+		<child widget="main_menu/spartan/armor_row_11" x="20" y="374"/>
 		<child widget="main_menu/spartan/button_bar" y="414"/>
 		<child widget="main_menu/spartan/armor_none" x="30" y="90"/>
 	</widget>
@@ -121,6 +122,15 @@
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
 	<widget name="main_menu/spartan/armor_row_10" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+		<on event="a" run="port armor next"/>
+		<on event="start" run="port armor next"/>
+		<on event="right" run="port armor next"/>
+		<on event="left" run="port armor previous"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+		<child widget="main_menu/spartan/armor_label" x="12"/>
+		<child widget="main_menu/spartan/armor_value" x="186"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_row_11" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
 		<on event="a" run="port armor next"/>
 		<on event="start" run="port armor next"/>
 		<on event="right" run="port armor next"/>

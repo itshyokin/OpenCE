@@ -681,6 +681,8 @@ static const struct config_setting config_settings[] =
 	{ "armor.helmet", _config_string, "\"chief\"", "HALO_ARMOR_HELMET", _environment_value, _platform_all,
 		"Echo Ops: your Spartan's pieces, by the names of the files in a mod's\n"
 		"tags/characters/echo_ops/armor. The main menu's SPARTAN sets them." },
+	{ "armor.body", _config_string, "\"male\"", "HALO_ARMOR_BODY", _environment_value, _platform_all,
+		"\"male\" or \"female\". The helmets are the same." },
 	{ "armor.shoulder_left", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_LEFT", _environment_value, _platform_all,
 		"" },
 	{ "armor.shoulder_right", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_RIGHT", _environment_value, _platform_all,

@@ -789,7 +789,7 @@ static void render_object_list(
 							/* port: the body's own modifier, before transparent submission */
 							if (!legs)
 								shield_look_apply(object_index, echo_armor_model(object_index, definition->object.model.index),
-									node_matrices, &model_effect, FALSE);
+									echo_armor_nodes(object_index, definition->object.model.index, node_matrices), &model_effect, FALSE);
 						}
 						else
 						{
@@ -869,7 +869,7 @@ static void render_object_list(
 						/* port: the armor that a local player wears (echo_armor.c) */
 						echo_armor_model(object_index, definition->object.model.index),
 						level_of_detail_pixels,
-						node_matrices,
+						echo_armor_nodes(object_index, definition->object.model.index, node_matrices),
 						object->object.region_permutations,
 						echo_armor_colors(object_index, object->object.outgoing_change_colors),
 						shown_functions,
@@ -896,7 +896,7 @@ static void render_object_list(
 						/* port: the armor that a local player wears (echo_armor.c) */
 						echo_armor_model(object_index, definition->object.model.index),
 						level_of_detail_pixels * 0.3f,
-						node_matrices,
+						echo_armor_nodes(object_index, definition->object.model.index, node_matrices),
 						object->object.region_permutations,
 						echo_armor_colors(object_index, object->object.outgoing_change_colors),
 						object->object.outgoing_function_values,

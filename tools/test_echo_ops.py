@@ -50,7 +50,7 @@ def test_the_importer_writes_the_slots_that_the_game_reads():
 
 
 def test_the_armor_menu_has_every_row():
-    rows = re.search(r"_echo_armor_row_set = 0,(.*?)NUMBER_OF_ECHO_ARMOR_ROWS",
+    rows = re.search(r"_echo_armor_row_body = 0,(.*?)NUMBER_OF_ECHO_ARMOR_ROWS",
                      (ROOT / "port/linux/game/echo_armor.h").read_text(encoding="utf-8"), re.S).group(1)
     count = len(re.findall(r"_echo_armor_row_\w+", rows)) + 1
     screen = (ROOT / "port/assets/menus/ce/main_menu.spartan.xml").read_text(encoding="utf-8")

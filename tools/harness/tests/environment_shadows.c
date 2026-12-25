@@ -51,6 +51,7 @@ static int sun_owns(long object) { return object == sun_owner; }
 #define model_flag_team_flags(definition,object) 0
 /* (no armor: echo_armor.c) */
 static long echo_armor_model(long unit_index, long model_index) { (void)unit_index; return model_index; }
+static real_matrix4x3 const *echo_armor_nodes(long object_index, long model_index, real_matrix4x3 const *nodes) { (void)object_index; (void)model_index; return nodes; }
 #include "under_test.inc"
 int main(int argc,char **argv) {
  real_matrix4x3 frame={{0}};float color[3]={.5f,.6f,.7f};int i,remaining;

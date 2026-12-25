@@ -295,7 +295,7 @@ function shaderOf(m) {
 	if (/lights/.test(n)) return TO + "lights";
 	if (n.startsWith("storm_masterchief_default_")) return CHIEF + n.slice(26);
 	if (n === "storm_masterchief_fp_arms_techsuit") return CHIEF + "techsuit_fp";
-	if (n.startsWith("storm_masterchief_techsuit")) return CHIEF + "techsuit";
+	if (/techsuit/.test(n)) return CHIEF + "techsuit";
 	return TO + n.replace(/^storm_(spartan_)?/, "");
 }
 const FIXED = {
@@ -320,10 +320,14 @@ async function run({read, write, say = () => {}, only = null, chief = true}) {
 	for (const set of sets) {
 		const name = NAMES[set] ?? set, has = [];
 		for (const [slot, region] of SLOTS) if (await piece(b, skeleton, slot === "helmet" ? [region, "visor"] : [region], set, slot + "/" + name)) has.push(slot);
+		/* (the women's: every slot but the helmet, which is one for all) */
+		const hers = "female_" + (set === "spartan_warrior" ? "warrior" : set);
+		for (const [slot, region] of SLOTS) if (slot !== "helmet") await piece(b, skeleton, [region], hers, "female/" + slot + "/" + name);
 		if (f) for (const [slot, region] of SLOTS) if (/arms|shoulder/.test(slot)) await piece(f, arms, [region], set, "hands/" + slot + "/" + name);
 		if (has.length) done[name] = has; await say(name.replaceAll("_", " "), .6 * ++step / sets.length, has);
 	}
 	if (chief) { await piece(b, skeleton, ["body_arms", "body_legs", "body_torso", "waist_cap"], "techsuit", "undersuit/techsuit"); if (f) await piece(f, arms, ["body_arms"], "techsuit", "hands/undersuit/techsuit"); }
+	if (sets.some(s => s !== "chief")) await piece(b, skeleton, ["body_arms", "body_legs", "body_torso", "waist_cap"], "female_techsuit", "female/undersuit/techsuit");
 	/* (the suit under it, painted as the armor is) */
 	if (sets.some(s => s !== "chief")) materials.set(TO + "spartan_techsuit", SUIT);
 	const copied = new Map(), texture = async (ref, to, signed) => { if (copied.has(ref)) return copied.get(ref); const x = await read(ref.replaceAll("\\", "/") + ".bitmap"); let r = null; if (x) { try { await write("tags/" + to, dds(x, signed)); r = to; } catch (e) { problems.push(base(ref) + ": " + e.message); } } copied.set(ref, r); return r; };
