@@ -1,0 +1,109 @@
+/*
+CELT_0110.H
+
+CELT 0.11.0's functions under names of their own: Opus (port/third_party/opus)
+holds a later CELT with the same ones.
+*/
+
+#ifndef CELT_0110_H
+#define CELT_0110_H
+
+#define __x86.get_pc_thunk.ax celt_0110___x86.get_pc_thunk.ax
+#define __x86.get_pc_thunk.bx celt_0110___x86.get_pc_thunk.bx
+#define __x86.get_pc_thunk.cx celt_0110___x86.get_pc_thunk.cx
+#define __x86.get_pc_thunk.di celt_0110___x86.get_pc_thunk.di
+#define __x86.get_pc_thunk.dx celt_0110___x86.get_pc_thunk.dx
+#define _celt_autocorr celt_0110__celt_autocorr
+#define _celt_lpc celt_0110__celt_lpc
+#define alg_quant celt_0110_alg_quant
+#define alg_unquant celt_0110_alg_unquant
+#define amp2Log2 celt_0110_amp2Log2
+#define anti_collapse celt_0110_anti_collapse
+#define celt_decode celt_0110_celt_decode
+#define celt_decode_float celt_0110_celt_decode_float
+#define celt_decode_with_ec celt_0110_celt_decode_with_ec
+#define celt_decode_with_ec_float celt_0110_celt_decode_with_ec_float
+#define celt_decoder_create celt_0110_celt_decoder_create
+#define celt_decoder_create_custom celt_0110_celt_decoder_create_custom
+#define celt_decoder_ctl celt_0110_celt_decoder_ctl
+#define celt_decoder_destroy celt_0110_celt_decoder_destroy
+#define celt_decoder_get_size celt_0110_celt_decoder_get_size
+#define celt_decoder_get_size_custom celt_0110_celt_decoder_get_size_custom
+#define celt_decoder_init celt_0110_celt_decoder_init
+#define celt_decoder_init_custom celt_0110_celt_decoder_init_custom
+#define celt_encode celt_0110_celt_encode
+#define celt_encode_float celt_0110_celt_encode_float
+#define celt_encode_with_ec celt_0110_celt_encode_with_ec
+#define celt_encode_with_ec_float celt_0110_celt_encode_with_ec_float
+#define celt_encoder_create celt_0110_celt_encoder_create
+#define celt_encoder_create_custom celt_0110_celt_encoder_create_custom
+#define celt_encoder_ctl celt_0110_celt_encoder_ctl
+#define celt_encoder_destroy celt_0110_celt_encoder_destroy
+#define celt_encoder_get_size celt_0110_celt_encoder_get_size
+#define celt_encoder_get_size_custom celt_0110_celt_encoder_get_size_custom
+#define celt_encoder_init celt_0110_celt_encoder_init
+#define celt_encoder_init_custom celt_0110_celt_encoder_init_custom
+#define celt_mode_create celt_0110_celt_mode_create
+#define celt_mode_destroy celt_0110_celt_mode_destroy
+#define celt_strerror celt_0110_celt_strerror
+#define clt_mdct_backward celt_0110_clt_mdct_backward
+#define clt_mdct_clear celt_0110_clt_mdct_clear
+#define clt_mdct_forward celt_0110_clt_mdct_forward
+#define clt_mdct_init celt_0110_clt_mdct_init
+#define compute_allocation celt_0110_compute_allocation
+#define compute_band_energies celt_0110_compute_band_energies
+#define compute_pulse_cache celt_0110_compute_pulse_cache
+#define decode_pulses celt_0110_decode_pulses
+#define denormalise_bands celt_0110_denormalise_bands
+#define ec_dec_bit_logp celt_0110_ec_dec_bit_logp
+#define ec_dec_bits celt_0110_ec_dec_bits
+#define ec_dec_icdf celt_0110_ec_dec_icdf
+#define ec_dec_init celt_0110_ec_dec_init
+#define ec_dec_uint celt_0110_ec_dec_uint
+#define ec_dec_update celt_0110_ec_dec_update
+#define ec_decode celt_0110_ec_decode
+#define ec_decode_bin celt_0110_ec_decode_bin
+#define ec_enc_bit_logp celt_0110_ec_enc_bit_logp
+#define ec_enc_bits celt_0110_ec_enc_bits
+#define ec_enc_done celt_0110_ec_enc_done
+#define ec_enc_icdf celt_0110_ec_enc_icdf
+#define ec_enc_init celt_0110_ec_enc_init
+#define ec_enc_patch_initial_bits celt_0110_ec_enc_patch_initial_bits
+#define ec_enc_shrink celt_0110_ec_enc_shrink
+#define ec_enc_uint celt_0110_ec_enc_uint
+#define ec_encode celt_0110_ec_encode
+#define ec_encode_bin celt_0110_ec_encode_bin
+#define ec_laplace_decode celt_0110_ec_laplace_decode
+#define ec_laplace_encode celt_0110_ec_laplace_encode
+#define ec_tell_frac celt_0110_ec_tell_frac
+#define encode_pulses celt_0110_encode_pulses
+#define fir celt_0110_fir
+#define get_required_bits celt_0110_get_required_bits
+#define haar1 celt_0110_haar1
+#define icwrs celt_0110_icwrs
+#define iir celt_0110_iir
+#define isqrt32 celt_0110_isqrt32
+#define kiss_fft celt_0110_kiss_fft
+#define kiss_fft_alloc celt_0110_kiss_fft_alloc
+#define kiss_fft_alloc_twiddles celt_0110_kiss_fft_alloc_twiddles
+#define kiss_fft_free celt_0110_kiss_fft_free
+#define kiss_ifft celt_0110_kiss_ifft
+#define lcg_rand celt_0110_lcg_rand
+#define log2Amp celt_0110_log2Amp
+#define log2_frac celt_0110_log2_frac
+#define normalise_bands celt_0110_normalise_bands
+#define pitch_downsample celt_0110_pitch_downsample
+#define pitch_search celt_0110_pitch_search
+#define quant_all_bands celt_0110_quant_all_bands
+#define quant_coarse_energy celt_0110_quant_coarse_energy
+#define quant_energy_finalise celt_0110_quant_energy_finalise
+#define quant_fine_energy celt_0110_quant_fine_energy
+#define remove_doubling celt_0110_remove_doubling
+#define renormalise_vector celt_0110_renormalise_vector
+#define spreading_decision celt_0110_spreading_decision
+#define stereo_itheta celt_0110_stereo_itheta
+#define unquant_coarse_energy celt_0110_unquant_coarse_energy
+#define unquant_energy_finalise celt_0110_unquant_energy_finalise
+#define unquant_fine_energy celt_0110_unquant_fine_energy
+
+#endif

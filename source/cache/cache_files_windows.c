@@ -894,6 +894,8 @@ short cache_file_read(
 	(port/linux/game/mcc_cache.c) */
 	if (mcc_cache_tags_loaded())
 	{
+		if (!blocking && mcc_cache_stream(tag_index, offset, size, buffer, completion_flag_reference))
+			return request_index;
 		*completion_flag_reference = mcc_cache_read(tag_index, offset, size, buffer) ?
 			TRUE : _cache_file_read_failed;
 		return request_index;

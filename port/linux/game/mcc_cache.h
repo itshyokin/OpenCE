@@ -22,6 +22,9 @@ short mcc_cache_scenario_type(void);
 void mcc_cache_tags_unload(void);
 boolean mcc_cache_contains(void const *address, long bytes);
 boolean mcc_cache_read(long tag, long offset, long bytes, void *out);
+/* the same of a sound read on another thread, which then sets done: FALSE
+ * when it is not one, and nothing is read */
+boolean mcc_cache_stream(long tag, long offset, long bytes, void *out, boolean *done);
 boolean mcc_cache_bsp_load(struct scenario_structure_bsp_reference const *reference,
     void **header, void **structure);
 void mcc_cache_bsp_unload(void);

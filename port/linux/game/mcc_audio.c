@@ -9,6 +9,7 @@ or unsupported permutation rejects the map, rather than quietly silencing it. */
 #include "mcc_vorbis.h"
 #include "mcc_loading.h"
 #include "../src/xbox_adpcm.h"
+#include "../src/mcc_fmod.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,7 +18,10 @@ or unsupported permutation rejects the map, rather than quietly silencing it. */
 #define MCC_AUDIO_STORAGE_LIMIT 0x40000000u
 #define MCC_AUDIO_FRAME_LIMIT 0x1000000u
 
-struct mcc_audio_storage { unsigned char *bytes; uint32_t used, capacity, limit, handle; char const *failure; };
+struct mcc_audio_piece { uint32_t offset, size; struct mcc_fmod_piece source; };
+struct mcc_audio_storage { unsigned char *bytes; uint32_t used, capacity, limit, handle; char const *failure;
+    /* a stock map's sounds, read from MCC's banks as they are played (mcc_fmod.c) */
+    struct mcc_audio_piece *pieces; uint32_t piece_count; };
 /* Cache reads carry the owning sound tag. Its virtual offsets can therefore
  * be reused by other sounds, just as MCC bitmap offsets are scoped by tag. */
 struct mcc_audio_tags {
@@ -180,6 +184,93 @@ static char const *mcc_audio_codec_name(long codec)
     }
 }
 
+static struct sound_pitch_range *mcc_audio_range(struct mcc_runtime *runtime,
+    struct sound_definition const *sound,uint32_t index)
+{
+    return mcc_runtime_pointer(runtime,(uint32_t)sound->pitch_ranges.address+
+        index*sizeof(struct sound_pitch_range),sizeof(struct sound_pitch_range));
+}
+
+static struct sound_permutation *mcc_audio_permutations(struct mcc_runtime *runtime,
+    struct sound_pitch_range const *range)
+{
+    if (range->permutations.count<=0 || range->permutations.count>0x7FFF) return NULL;
+    return mcc_runtime_pointer(runtime,(uint32_t)range->permutations.address,
+        (uint32_t)range->permutations.count*sizeof(struct sound_permutation));
+}
+
+static void mcc_audio_piece_add(struct mcc_audio_storage *storage,struct sound_permutation *permutation,
+    struct mcc_fmod_piece const *source)
+{
+    struct mcc_audio_piece *piece=&storage->pieces[storage->piece_count];
+    uint32_t size=(uint32_t)mcc_fmod_size(source);
+    if (!size || size>MAXIMUM_SOUND_DATA_SIZE || size>MCC_AUDIO_LIMIT-1u-storage->used) return;
+    piece->offset=storage->used;piece->size=size;piece->source=*source;
+    permutation->samples.file_offset=MCC_AUDIO_BASE+storage->used;
+    permutation->samples.size=size;
+    storage->used+=size;storage->piece_count++;
+}
+
+/* A sound of MCC's own maps, whose samples are in its FMOD banks: a sample
+ * for each permutation, or for each take, which the permutations it is split
+ * into then share. What the banks have not got is silent. */
+static int mcc_audio_stock(struct mcc_runtime *runtime,struct mcc_audio_storage *storage,
+    struct sound_definition *sound,char const *tag_name)
+{
+    struct mcc_fmod_sound found;
+    uint32_t range_index,permutations=0,takes=0,permutation_base=0,take_base=0;
+    int channels=sound->encoding+1,known;
+    unsigned long rate=channels==1 || sound->sample_rate!=1 ? 22050 : 44100;
+    for (range_index=0;range_index<(uint32_t)sound->pitch_ranges.count;range_index++) {
+        struct sound_pitch_range *range=mcc_audio_range(runtime,sound,range_index);
+        struct sound_permutation *list=range ? mcc_audio_permutations(runtime,range) : NULL;
+        long i;
+        if (!range || (range->permutations.count && !list)) return 0;
+        permutations+=range->permutations.count;
+        takes+=PIN(range->actual_permutation_count,0,range->permutations.count);
+        for (i=0;i<range->permutations.count;i++) {
+            list[i].samples.size=0;list[i].samples.file_offset=0;list[i].samples.pad&=~1;
+            list[i].compression=1;
+        }
+    }
+    known=permutations && mcc_fmod_find(tag_name,(int)permutations,(int)takes,&found);
+    if (!known) return 1;
+    storage->pieces=malloc(permutations*sizeof(*storage->pieces));
+    if (!storage->pieces) return 0;
+    for (range_index=0;range_index<(uint32_t)sound->pitch_ranges.count;range_index++) {
+        struct sound_pitch_range *range=mcc_audio_range(runtime,sound,range_index);
+        struct sound_permutation *list=mcc_audio_permutations(runtime,range);
+        long count=range->permutations.count,heads=PIN(range->actual_permutation_count,0,count),i;
+        struct mcc_fmod_piece piece;
+        piece.bank=found.bank;piece.channels=channels;piece.rate=rate;piece.start=0;
+        if ((uint32_t)found.count==permutations) {
+            for (i=0;i<count;i++) {
+                piece.sample=found.first+(int)permutation_base+(int)i;
+                piece.frames=mcc_fmod_frames(piece.bank,piece.sample,rate);
+                mcc_audio_piece_add(storage,&list[i],&piece);
+            }
+        } else for (i=0;i<heads;i++) {
+            unsigned long frames,each,start=0;
+            long links=0,next;
+            piece.sample=found.first+(int)((take_base+(uint32_t)i)%(uint32_t)found.count);
+            frames=mcc_fmod_frames(piece.bank,piece.sample,rate);
+            /* (a chain that loops, or leaves the list, ends there) */
+            for (next=i;next>=0 && next<count && links<count && storage->piece_count+links<permutations;
+                next=list[next].next_permutation_index) links++;
+            if (!links || !frames) continue;
+            each=(frames/links+XBOX_ADPCM_BLOCK_SAMPLES-1)/XBOX_ADPCM_BLOCK_SAMPLES*XBOX_ADPCM_BLOCK_SAMPLES;
+            for (next=i;links-->0 && start<frames;next=list[next].next_permutation_index) {
+                piece.start=start;
+                piece.frames=links ? MIN(each,frames-start) : frames-start;
+                mcc_audio_piece_add(storage,&list[next],&piece);
+                start+=piece.frames;
+            }
+        }
+        permutation_base+=count;take_base+=heads;
+    }
+    return 1;
+}
+
 int mcc_audio_prepare(struct mcc_runtime *runtime)
 {
     struct mcc_audio_tags *audio;
@@ -223,6 +314,10 @@ int mcc_audio_prepare(struct mcc_runtime *runtime)
          * Normalize their unused header, but never guess a payload's rate. */
         channels=sound->encoding+1; rate=sound->sample_rate==1 ? 44100 : 22050;
         output_rate=channels==1 ? 22050 : rate;
+        if (runtime->silent) {
+            stage="sound's pitch ranges are outside loaded tag data, or memory is short";
+            if (!mcc_audio_stock(runtime,storage,sound,tag_name)) goto failed;
+        }
         for (range_index=0;range_index<(uint32_t)sound->pitch_ranges.count;range_index++) {
             struct sound_pitch_range *range=mcc_runtime_pointer(runtime,
                 (uint32_t)sound->pitch_ranges.address+range_index*sizeof(*range),sizeof(*range));
@@ -254,13 +349,7 @@ int mcc_audio_prepare(struct mcc_runtime *runtime)
                 permutation->unknown3=entry[3];
                 permutation->samples.address=NULL;
                 permutation->sample_buffer_size=0;
-                if (external && runtime->silent) {
-                    permutation->samples.size=0;
-                    permutation->samples.file_offset=0;
-                    permutation->samples.pad&=~1;
-                    permutation->compression=1;
-                }
-                if (!permutation->samples.size) continue;
+                if (!permutation->samples.size || runtime->silent) continue;
                 stage="nonempty sound has unspecified sample rate";
                 if (sound->sample_rate==NONE) goto failed;
                 data=malloc(permutation->samples.size);
@@ -328,8 +417,25 @@ int mcc_audio_read(struct mcc_runtime *runtime,long tag,uint32_t offset,uint32_t
     struct mcc_audio_storage *storage=mcc_audio_tag_storage(runtime,tag);
     if (offset<MCC_AUDIO_BASE || offset>=MCC_AUDIO_BASE+MCC_AUDIO_LIMIT) return -1;
     offset-=MCC_AUDIO_BASE;
-    if (!storage || offset>storage->used || bytes>storage->used-offset) return 0;
+    if (!storage || storage->pieces || offset>storage->used || bytes>storage->used-offset) return 0;
     if (bytes) memcpy(out,storage->bytes+offset,bytes);
+    return 1;
+}
+
+int mcc_audio_stream(struct mcc_runtime *runtime,long tag,uint32_t offset,uint32_t bytes,void *out,
+    unsigned char *done)
+{
+    struct mcc_audio_storage *storage=mcc_audio_tag_storage(runtime,tag);
+    uint32_t low=0,high;
+    if (!storage || !storage->piece_count || offset<MCC_AUDIO_BASE) return 0;
+    offset-=MCC_AUDIO_BASE;
+    high=storage->piece_count;
+    while (high-low>1) {
+        uint32_t middle=(low+high)/2;
+        if (storage->pieces[middle].offset<=offset) low=middle; else high=middle;
+    }
+    if (offset<storage->pieces[low].offset || offset-storage->pieces[low].offset>=storage->pieces[low].size) return 0;
+    mcc_fmod_read(&storage->pieces[low].source,offset-storage->pieces[low].offset,out,bytes,done);
     return 1;
 }
 
@@ -351,6 +457,8 @@ void mcc_audio_dispose(struct mcc_runtime *runtime)
     struct mcc_audio_tags *audio=runtime->audio;
     uint32_t i;
     if (audio) {
+        mcc_fmod_finish();
+        for (i=0;i<audio->count;i++) if (audio->items && audio->items[i].pieces) free(audio->items[i].pieces);
         for (i=0;i<audio->count;i++) if (audio->items[i].bytes) free(audio->items[i].bytes);
         if (audio->items) free(audio->items);
         free(audio);runtime->audio=NULL;

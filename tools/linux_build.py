@@ -291,6 +291,10 @@ def musl_math_cflags(abi: str) -> str:
                      f"-include {MUSL_MATH_DIR}/include/libm.h"])
 
 
+# the decoder of MCC's sound banks (mcc_fmod.c), one file
+CELT_SOURCE = Path("port/third_party/celt/celt_0110.c")
+
+
 def common_third_party_objects(abi: str, expat_sources: Sequence[str] = EXPAT_SOURCES) -> List[Tuple[Path, str]]:
     """third-party libraries built directly with the platform layer's ABI
     (tomlc17, expat, kcp, opus, monocypher, zlib, musl-math)"""
@@ -303,6 +307,7 @@ def common_third_party_objects(abi: str, expat_sources: Sequence[str] = EXPAT_SO
         (TOML_DIR / "tomlc17.c", plain),
         *((EXPAT_DIR / name, expat) for name in expat_sources),
         (KCP_DIR / "ikcp.c", plain),
+        (CELT_SOURCE, " ".join([abi, "-std=gnu11", "-O2", "-w"])),
         *((source, opus) for source in opus_sources()),
         *((MONOCYPHER_DIR / name, plain) for name in MONOCYPHER_SOURCES),
         *((ZLIB_DIR / name, zlib) for name in ZLIB_SOURCES),

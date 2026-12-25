@@ -643,8 +643,10 @@ int steam_workshop_package_folder(const char *item_id, char *folder, unsigned lo
 
 #define HALO1_FOLDER "_halo1/"
 
-/* a map or resource of the installed MCC's own Halo 1 (halo1/maps) */
-static int installed_halo1_file(const char *file, char *path, unsigned long size)
+#define MCC_SOUNDS "steamapps/common/Halo The Master Chief Collection/halo1/sound/pc"
+
+/* a file of the installed MCC, in one of its folders */
+static int installed_file(const char *in, const char *file, char *path, unsigned long size)
 {
 	char (*paths)[STEAM_WORKSHOP_PATH_SIZE];
 	char folder[STEAM_WORKSHOP_PATH_SIZE];
@@ -656,8 +658,7 @@ static int installed_halo1_file(const char *file, char *path, unsigned long size
 	count = libraries(paths, 2 * STEAM_WORKSHOP_MAXIMUM_LIBRARIES);
 	for (library = 0; library < count && !result; library++)
 	{
-		result = resolve(paths[library], MCC_MAPS, folder, sizeof(folder)) &&
-			resolve(folder, file, path, size);
+		result = resolve(paths[library], in, folder, sizeof(folder)) && resolve(folder, file, path, size);
 	}
 	free(paths);
 	return result;
@@ -665,7 +666,12 @@ static int installed_halo1_file(const char *file, char *path, unsigned long size
 
 int steam_workshop_halo1_menu(char *path, unsigned long size)
 {
-	return discovery_enabled() && installed_halo1_file("ui.map", path, size) && is_file(path);
+	return discovery_enabled() && installed_file(MCC_MAPS, "ui.map", path, size) && is_file(path);
+}
+
+int steam_workshop_halo1_sound(const char *file, char *path, unsigned long size)
+{
+	return discovery_enabled() && installed_file(MCC_SOUNDS, file, path, size) && is_file(path);
 }
 
 /* Only the two resource names in MCC package/shared namespaces are redirected.
@@ -694,7 +700,7 @@ int steam_workshop_resource_path(const char *request, const char *maps, char *pa
 	{
 		if (strchr(relative + sizeof(HALO1_FOLDER) - 1, '/') || resolve(maps, relative, found, sizeof(found)))
 			return 0;
-		return installed_halo1_file(relative + sizeof(HALO1_FOLDER) - 1, path, size);
+		return installed_file(MCC_MAPS, relative + sizeof(HALO1_FOLDER) - 1, path, size);
 	}
 	separator = strrchr(relative, '/');
 	if (!separator || (strcmp(separator + 1, "bitmaps.map") && strcmp(separator + 1, "sounds.map")))

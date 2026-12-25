@@ -178,6 +178,8 @@ def main() -> int:
     # voice chat's codec (port/third_party/opus), in every build, whose BSD
     # license asks binaries to carry its notice
     shutil.copy2(ROOT / "port/third_party/opus/COPYING", dist / "opus-COPYING.txt")
+    # the decoder of MCC's sound banks
+    shutil.copy2(ROOT / "port/third_party/celt/COPYING", dist / "celt-COPYING.txt")
     # the JSON tokenizer (port/third_party/jsmn) of the server browser's
     # lists and the dedicated server's API, in every build, whose MIT
     # license asks copies to carry its notice

@@ -26,7 +26,7 @@ struct mcc_runtime {
     void *bitmaps;
     void *resources;
     /* Echo Ops: MCC's own Halo 1 maps name a sounds.map that MCC does not
-     * ship (its sounds are in FMOD banks): their sounds are silent. */
+     * ship: their sounds are in its FMOD banks (mcc_fmod.c), read as played. */
     int silent;
 };
 
@@ -53,6 +53,10 @@ short mcc_geometry_part_palette(struct mcc_runtime *runtime, void const *vertex_
 
 int mcc_audio_prepare(struct mcc_runtime *runtime);
 int mcc_audio_read(struct mcc_runtime *runtime, long tag, uint32_t offset, uint32_t bytes, void *out);
+/* A stock map's sound, read from MCC's FMOD banks on another thread, which
+ * then sets done: 0 when it is not one. */
+int mcc_audio_stream(struct mcc_runtime *runtime, long tag, uint32_t offset, uint32_t bytes, void *out,
+    unsigned char *done);
 int mcc_audio_contains(struct mcc_runtime *runtime, long tag, uint32_t offset, uint32_t bytes);
 void mcc_audio_dispose(struct mcc_runtime *runtime);
 int mcc_bitmaps_prepare(struct mcc_runtime *runtime);

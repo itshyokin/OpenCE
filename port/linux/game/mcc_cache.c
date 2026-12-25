@@ -452,6 +452,12 @@ failed:
     return NULL;
 }
 
+boolean mcc_cache_stream(long tag, long offset, long bytes, void *out, boolean *done)
+{
+    return mcc_loaded && offset >= 0 && bytes > 0 && out && done &&
+        mcc_audio_stream(&mcc_loaded_cache, tag, (uint32_t)offset, (uint32_t)bytes, out, done);
+}
+
 boolean mcc_cache_read(long tag, long offset, long bytes, void *out)
 {
     int result;
