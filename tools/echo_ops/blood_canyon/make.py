@@ -116,5 +116,5 @@ encounter(0, 'marines', 'human', [('squad', 0, 4, 4, RED[4:9], 130)], RED + MID,
 encounter(1, 'patrol', 'covenant', [('grunts', 1, 3, 5, MID[0:5], -50), ('elite', 4, 1, 2, MID[5:8], -50)], MID + RED[:8], False)
 encounter(2, 'base', 'covenant', [('grunts', 2, 3, 5, BLUE[0:5], -50), ('jackals', 3, 2, 4, BLUE[5:9], -50),
                                   ('elites', 4, 1, 2, BLUE[10:12], -50), ('leader', 5, 1, 1, BLUE[12:13], -50)], BLUE + MID, False)
-if CHIEF: encounter(3, 'spartans', 'human', [('fireteam', 6, 2, 2, [(92.5, -149.4, .75), (91.8, -150.6, .85)], 125)], RED + MID, True)
+if CHIEF: encounter(3, 'spartans', 'human', [('fireteam', 6, 2, 2, [(91.2, -150.9, 1.0), (93.4, -150.9, .9)], 215)], RED + MID, True)
 edit(SCN, *o)
