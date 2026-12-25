@@ -1560,6 +1560,20 @@ static boolean level_choose(struct widget_instance *list)
 	return TRUE;
 }
 
+/* the main menu's PLAYTEST: Echo Ops' test level, at the difficulty the next
+screen chooses */
+static boolean echo_playtest(short controller)
+{
+	static char const level[] = "mcc_maps\\_echo_ops\\blood_canyon";
+	struct player_profile profile;
+
+	if (!campaign_profile(controller, &profile) || !mcc_maps_level_campaign(level))
+		return campaign_fail();
+	main_set_map_name(level);
+	main_defer_map_map_change();
+	return TRUE;
+}
+
 /* the difficulty menu: "difficulty item select" starts the game at the
 item's; "set difficulty" (its OK button) at the one its description shows */
 static boolean difficulty_start(short difficulty, short controller)
@@ -11090,6 +11104,10 @@ boolean pc_menu_event_function_invoke(
 			map_share_community_action(COMMUNITY_JOIN_CANCEL);
 		else if (!strcmp(name, "port community closed"))
 			map_share_community_closed();
+		else if (!strcmp(name, "port echo playtest"))
+		{
+			return echo_playtest(event->controller_index);
+		}
 		else if (!strcmp(name, "port mods init") || !strcmp(name, "port mods close"))
 		{
 			return mods_screen_reset();

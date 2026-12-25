@@ -380,7 +380,7 @@ static void mcc_map_titles(struct mcc_menu_map *maps, short count)
             char package[64];
             size_t n,k,length=(size_t)(base-map->file_name);
             memcpy(package,map->file_name,length);package[length]=0;
-            if (mcc_map_package_is_item(package)) continue;
+            if (mcc_map_package_is_item(package) || !csstrcasecmp(package,"_echo_ops")) continue;
             /* Preserve the established human-named package disambiguator. */
             for (n=0;map->name[n];n++) {}
             map->name[n++]=' ';map->name[n++]='[';

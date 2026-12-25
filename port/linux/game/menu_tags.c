@@ -430,6 +430,8 @@ static char const *const port_function_names[] =
 	"port team red", "port team blue",
 	"port lan direct init", "port lan direct submit", "port lan direct dispose",
 	"port map vote dispose", "port lobby dispose",
+	/* (Echo Ops' main menu: PLAYTEST) */
+	"port echo playtest",
 };
 
 /* the PC version's game data functions that the Xbox's have not, from

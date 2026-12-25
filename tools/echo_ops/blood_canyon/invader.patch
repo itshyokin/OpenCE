@@ -1,0 +1,35 @@
+diff --git a/src/tag/code_generator/read_cache_file_data.py b/src/tag/code_generator/read_cache_file_data.py
+index 8f71224..660310f 100644
+--- a/src/tag/code_generator/read_cache_file_data.py
++++ b/src/tag/code_generator/read_cache_file_data.py
+@@ -89,6 +89,8 @@ def make_parse_cache_file_data(post_cache_parse, all_bitfields, all_used_structs
+ 
+                         if external_in_bitmap_or_sound:
+                             cpp_read_cache_file_data.write("                if(l.{}.external & 1) {{\n".format(name))
++                        if where_to == "DATA_MAP_SOUND":
++                            cpp_read_cache_file_data.write("static const std::byte echo_stub[72] = {std::byte(0), std::byte(0), std::byte(0), std::byte(0), std::byte(0x45), std::byte(0x43), std::byte(0x48), std::byte(0x4F)}; if(tag.get_map().get_data_length(Map::DataMapType::DATA_MAP_SOUND) == 0) { data = echo_stub; l_%s_data_size = 72; } else" % name)
+                         cpp_read_cache_file_data.write("                {}data = tag.get_map().get_data_at_offset(l.{}.file_offset, l_{}_data_size, Map::DataMapType::{});".format("    " if external_in_bitmap_or_sound else "", name, name, where_to))
+                         if external_in_bitmap_or_sound:
+                             cpp_read_cache_file_data.write("                }")
+diff --git a/src/tag/parser/compile/sound.cpp b/src/tag/parser/compile/sound.cpp
+index 8e01be2..6471542 100644
+--- a/src/tag/parser/compile/sound.cpp
++++ b/src/tag/parser/compile/sound.cpp
+@@ -63,6 +63,8 @@ namespace Invader::Parser {
+     void SoundPermutation::pre_compile(BuildWorkload &workload, std::size_t tag_index, std::size_t struct_index, std::size_t offset) {
+         auto permutation_index = offset / sizeof(struct_little);
+ 
++        if(this->samples.size() == 72) { this->format = HEK::SoundFormat::SOUND_FORMAT_XBOX_ADPCM; reinterpret_cast<struct_little *>(workload.structs[struct_index].data.data() + offset)->format = this->format; }
++
+         // Make sure the modulus is correct
+         auto sample_size = this->samples.size();
+         bool sample_size_invalid = false;
+@@ -243,6 +245,8 @@ namespace Invader::Parser {
+         this->scripting_time = 0xFFFFFFFF;
+         this->scripting_sound = HEK::TagID::null_tag_id();
+ 
++        for(auto &pr : this->pitch_ranges) for(auto &pe : pr.permutations) if(pe.samples.size() == 72) { this->format = HEK::SoundFormat::SOUND_FORMAT_XBOX_ADPCM; pe.format = this->format; }
++
+         std::size_t errors = 0;
+         for(auto &pr : this->pitch_ranges) {
+             for(auto &pe : pr.permutations) {

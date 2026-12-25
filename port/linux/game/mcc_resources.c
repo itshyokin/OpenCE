@@ -267,8 +267,10 @@ int mcc_resources_select_paths(struct mcc_runtime *runtime,void *raw,char const 
 
 void mcc_resources_silence(struct mcc_runtime *runtime)
 {
-    /* (mcc_menu.c's mcc_menu_stock_level, of a canonical name) */
-    if (strncmp(runtime->level_name,"mcc_maps\\_halo1\\",16) || !runtime->report.external_sound_count) return;
+    /* (mcc_menu.c's mcc_menu_stock_level, of a canonical name; and Echo Ops'
+     * own levels, which are built without the samples of MCC's sounds) */
+    if ((strncmp(runtime->level_name,"mcc_maps\\_halo1\\",16) &&
+        strncmp(runtime->level_name,"mcc_maps\\_echo_ops\\",19)) || !runtime->report.external_sound_count) return;
     runtime->silent=1;
     runtime->report.external_sound_count=0;
 }
