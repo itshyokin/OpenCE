@@ -8303,6 +8303,51 @@ static boolean lobby_join_reset(void)
 	return TRUE;
 }
 
+/* whether the 4-way screen can choose a profile: its spinner is one of the
+Xbox's menus' own, which a game that runs from MCC's maps has not got */
+static boolean lobby_profiles_chosen(void)
+{
+	return tag_loaded('DeLa', "ui\\shell\\main_menu\\multiplayer_type_select\\split_screen\\4way_profile_select\\"
+		"qtr_screen_profile_spinner") != NONE;
+}
+
+/* without it: the controller plays with the profile it had, else the first
+that no other player of this machine has, else a new one */
+static boolean lobby_join_at_once(short controller)
+{
+	long mine = player_ui_get_active_player_profile_index(controller), profile = NONE;
+	short index, other;
+
+	profile_list_read(TRUE);
+	for (index = 0; index < profile_list.count; index++)
+	{
+		boolean taken = FALSE;
+
+		for (other = 0; other < MAXIMUM_LOCAL_PLAYERS; other++)
+		{
+			taken |= other != controller && lobby_controller_playing(other) &&
+				player_ui_get_active_player_profile_index(other) == profile_list.indices[index];
+		}
+		if (!taken && (profile == NONE || profile_list.indices[index] == mine))
+			profile = profile_list.indices[index];
+	}
+	if (profile == NONE)
+	{
+		wchar_t name[128];
+
+		name[0] = 0;
+		saved_game_file_get_useable_untitled_profile_name(name);
+		if (name[0])
+			profile = player_profile_new(controller, name);
+	}
+	if (profile == NONE || !ui_widget_port_multiplayer_player(controller, profile))
+	{
+		platform_log("menus: player %d could not join", controller + 1);
+		return campaign_fail();
+	}
+	return TRUE;
+}
+
 /* "port lobby add player" (ADD PLAYER, and player 1's Y): its 4-way screen
 opens ("port join4 open"). That screen is player 1's, whose START ends it,
 and a screen a press opens is the presser's: another controller's press asks
@@ -8311,6 +8356,21 @@ static boolean lobby_add_player(short controller)
 {
 	if (lobby_local_player_count() >= MAXIMUM_LOCAL_PLAYERS)
 		return campaign_fail();
+	if (!lobby_profiles_chosen())
+	{
+		short other;
+
+		for (other = 0; other < MAXIMUM_LOCAL_PLAYERS; other++)
+		{
+			if (input_has_gamepad(other) && !lobby_controller_playing(other))
+			{
+				lobby_join_at_once(other);
+				return FALSE;
+			}
+		}
+		display_error_text_deferred(L"Connect another\r\ncontroller to add\r\na player.", NONE);
+		return campaign_fail();
+	}
 	if (controller > 0)
 	{
 		event_manager_post_button(0, BUTTON_Y);
@@ -8340,6 +8400,11 @@ static boolean lobby_join_start(struct widget_instance *widget, short controller
 	{
 		display_error_text_deferred(L"The game is full.", NONE);
 		return campaign_fail();
+	}
+	if (!lobby_profiles_chosen())
+	{
+		lobby_join_at_once(controller);
+		return FALSE;
 	}
 	/* (the 4-way screen opens as player 1's, with this controller joining:
 lobby_add_player) */

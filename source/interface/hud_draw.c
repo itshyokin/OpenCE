@@ -111,6 +111,7 @@ symbols in this file:
 #include "cache_file_formats.h" /* port: port/linux/game/cache_file_formats.c */
 #include "custom_edition_cache.h"
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
+#include "smart_scope.h" /* port: port/linux/game/smart_scope.c */
 
 /* ---------- constants */
 
@@ -848,7 +849,7 @@ static void hud_draw_multitexture_overlay(
 			break;
 
 		case _hud_multitexture_overlay_effector_source_zoom_level:
-			source_value = (real)player_control_get_zoom_level(local_player_index);
+			source_value = (real)smart_scope_level(local_player_index); /* port: smart_scope.c */
 			break;
 		}
 

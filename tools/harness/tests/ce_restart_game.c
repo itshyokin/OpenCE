@@ -82,6 +82,7 @@ static boolean ui_widget_port_game_variant_set(struct game_variant *variant, str
 }
 static void saved_game_file_remember_last_used_multiplayer_variant_directory(char const *directory) {}
 
+char const *mcc_menu_multiplayer_level(char const *name) { return name; }
 #include "under_test.inc"
 
 static struct game_variant const ctf = { "ctf_custom", 1, 3 };

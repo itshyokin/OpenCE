@@ -607,6 +607,7 @@ struct network_game *network_game_server_get_game(struct network_game_server *se
 #include "latency_meter.h" /* port: port/linux/game/latency_meter.c */
 #include "menu_button_glyphs.h" /* port: port/linux/game/menu_button_glyphs.c */
 #include "touch_postgame.h" /* port: port/linux/game/touch_postgame.c */
+#include "mcc_menu.h" /* port: port/linux/game/mcc_menu.c */
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -6054,6 +6055,9 @@ void game_engine_playlist_next(
 		global_stage.map_name[sizeof(global_stage.map_name) - 1] = 0;
 	}
 
+	/* port: MCC's copy of a level without the Xbox's (port/linux/game/mcc_menu.c) */
+	csstrcpy(global_stage.map_name, mcc_menu_multiplayer_level(global_stage.map_name));
+
 	if (player_ui_game_variant_specified(&variant))
 		csmemcpy(&global_stage.variant, &variant, sizeof(global_stage.variant));
 
@@ -6218,8 +6222,9 @@ long get_ball_definition_index(
 void game_engine_override_map_name(
 	char const *map_name)
 {
+	/* port: MCC's copy of a level without the Xbox's */
 	if (map_name && map_name[0])
-		csstrncpy(global_stage.map_name, map_name, sizeof(global_stage.map_name)-1);
+		csstrncpy(global_stage.map_name, mcc_menu_multiplayer_level(map_name), sizeof(global_stage.map_name)-1);
 
 	return;
 }

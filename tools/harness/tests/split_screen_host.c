@@ -75,6 +75,7 @@ static struct custom_edition_map_browser browser;
 #define game_function(name,widget,event,deleted) \
     ((void)(!strcmp(name, "shutdown network game") && network_game_cancel(widget, event, deleted)))
 
+char const *mcc_menu_multiplayer_level(char const *name) { return name; }
 #include "under_test.inc"
 
 int main(int argc, char **argv)

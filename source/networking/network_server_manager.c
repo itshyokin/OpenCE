@@ -490,6 +490,7 @@ symbols in this file:
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
 
 #include "../src/p2p.h" /* port: port/linux/src/p2p_lobby.c */
+#include "mcc_menu.h" /* port: port/linux/game/mcc_menu.c */
 
 /* ---------- constants */
 
@@ -4080,6 +4081,8 @@ void network_game_server_change_map_name(
 		server && map_name && map_name[0]);
 	match_assert(NETWORK_SERVER_MANAGER_FILE, 0x79C,
 		server->state == _network_game_server_state_pregame);
+	/* port: MCC's copy of a level without the Xbox's (port/linux/game/mcc_menu.c) */
+	map_name = mcc_menu_multiplayer_level(map_name);
 	/* port: MCC package work waits for local admission; legacy selections remain immediate. */
 	if (mcc_ui_network_defer_map(server, map_name)) return;
 

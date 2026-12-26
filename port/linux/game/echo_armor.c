@@ -16,6 +16,10 @@ others' keep their look. Halo's own Spartan, the campaign's and its
 cinematics' Chief, has other bones: the armor's nodes are put on them as it is
 drawn (echo_armor_nodes).
 
+Other models, the weapons above all, are simpler: a file in
+tags\echo_ops\models, by the path of the map's model, is drawn instead of it.
+It has the same bones, and its shaders are the map's, or materials.
+
 The menu's preview is a view of its own, drawn over the finished frame.
 */
 
@@ -38,6 +42,7 @@ The menu's preview is a view of its own, drawn over the finished frame.
 #include "render/render_cameras.h"
 #include "model_geometry_types.h"
 #include "mods.h"
+#include "shaders/shader_texture_animation.h"
 #include "echo_armor.h"
 #include "echo_materials.h"
 #include "echo_material.h"
@@ -61,6 +66,7 @@ void rasterizer_window_clear_depth(void);
 
 #define SHADER_GROUP_TAG 'soso'
 #define ARMOR_FOLDER "characters\\echo_ops\\armor\\"
+#define MODELS_FOLDER "echo_ops\\models\\"
 #define UNDERSUIT "undersuit\\techsuit"
 #define DEFAULT_SET "mjolnir"
 /* a woman's pieces are in a folder of their own; the helmets are for all */
@@ -138,8 +144,8 @@ static char const *const slot_names[NUMBER_OF_SLOTS] =
 };
 static char const *const slot_settings[NUMBER_OF_SLOTS] =
 {
-	/* (the legs are the default's, for now) */
-	"armor.helmet", "armor.shoulder_left", "armor.shoulder_right", "armor.chest", "armor.arms", NULL
+	/* (the forearms and the legs are the default's, for now) */
+	"armor.helmet", "armor.shoulder_left", "armor.shoulder_right", "armor.chest", NULL, NULL
 };
 static char const *const color_settings[NUMBER_OF_COLOR_CHOICES] =
 {
@@ -147,7 +153,7 @@ static char const *const color_settings[NUMBER_OF_COLOR_CHOICES] =
 };
 static char const *const row_labels[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
-	"BODY", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "FOREARMS", "PRIMARY COLOR", "SECONDARY COLOR",
+	"BODY", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "PRIMARY COLOR", "SECONDARY COLOR",
 	"VISOR COLOR", "TECHSUIT COLOR"
 };
 
@@ -217,7 +223,9 @@ struct armor_shader
 	real detail_map_scale;
 	struct tag_reference detail_map;
 	real detail_map_v_scale;
-	byte reservedC8[0x100];
+	byte reservedC8[0xC];
+	struct shader_texture_animation texture_animation;
+	byte reserved10C[0x100 - 0xC - 0x38];
 };
 typedef char verify_armor_shader_base_map[
 	offsetof(struct armor_shader, base_map) == 0x28 + 0x7C ? 1 : -1];
@@ -469,7 +477,7 @@ static long set_piece(
 static short slot_row(
 	short slot)
 {
-	return slot <= _slot_arms ? (short)(_echo_armor_row_helmet + slot) : NONE;
+	return slot <= _slot_chest ? (short)(_echo_armor_row_helmet + slot) : NONE;
 }
 
 /* the sets that have a piece for the slot, in their order */
@@ -659,6 +667,56 @@ static void models_make(
 	}
 }
 
+/* a map's own shader of the name, else a material's */
+static long other_shader_tag(
+	char const *name)
+{
+	static long const groups[] = { SHADER_GROUP_TAG, 'schi', 'scex', 'sotr', 'sgla', 'smet', 'senv', 'spla', 'swat' };
+	size_t index;
+
+	for (index = 0; index < NUMBEROF(groups); index++)
+	{
+		long tag_index = tag_loaded(groups[index], name);
+
+		if (tag_index != NONE)
+			return tag_index;
+	}
+	return strncmp(name, "characters\\echo_ops\\", 20) ? NONE : shader_tag(name);
+}
+
+/* the models of the map that a mod has others for: the entry in our copy of
+the table has the other, for all that draws it */
+static void others_make(
+	void)
+{
+	char const *map = cache_file_loaded_map_name();
+	long index;
+
+	map = map && strrchr(map, '\\') ? strrchr(map, '\\') + 1 : map ? map : "";
+	if (port_mods_file_next(MODELS_FOLDER, NONE, map) < 0)
+		return;
+	for (index = 0; index < armor.original_count; index++)
+	{
+		struct cache_file_tag_instance *instance = &armor.table[index];
+		char path[256];
+		char const *reason = NULL;
+		struct model *made;
+		long file;
+
+		if (instance->group_tag != MODELS_GROUP_TAG || !instance->name || !instance->base_address ||
+			strlen(instance->name) + sizeof(MODELS_FOLDER ".gbxmodel") > sizeof(path))
+			continue;
+		sprintf(path, MODELS_FOLDER "%s.gbxmodel", instance->name);
+		if ((file = port_mods_file_find(path, map)) < 0)
+			continue;
+		made = mod_models_assemble(instance->base_address, &file, 1, other_shader_tag, &reason);
+		if (made)
+			instance->base_address = made;
+		platform_log("models: %s %s%s", instance->name, made ? "is the mod's" : "stays the map's: ",
+			made ? "" : reason);
+	}
+}
+
 /* ---------- the map's tags */
 
 static void tag_set(
@@ -777,6 +835,9 @@ void echo_armor_tags_loaded(
 		memset(&shader->self_illumination_upper_bound, 0, sizeof(real_rgb_color));
 		shader->self_illumination_color_source = 0;
 		shader->map_u_scale = shader->map_v_scale = 1.f;
+		/* (nor the way its texture moves: the menus' first shader is the
+		ring's, which slides around once in four minutes) */
+		memset(&shader->texture_animation, 0, sizeof(shader->texture_animation));
 		/* (a shadow would find no picture's alpha, and be empty) */
 		shader->flags |= FLAG(_shader_model_not_alpha_tested_bit);
 		strcpy(armor.shader_names[index], "echo_armor");
@@ -797,6 +858,7 @@ void echo_armor_tags_loaded(
 	}
 	cache_files_set_tag_instances(armor.table, armor.original_count + NUMBER_OF_ARMOR_TAGS);
 	models_make();
+	others_make();
 	platform_log("armor: %d sets; this map's player %s", (int)armor.set_count,
 		armor.base_model != NONE ? tag_get_name(armor.base_model) :
 		armor.campaign_model != NONE ? tag_get_name(armor.campaign_model) : "has other bones");
@@ -1025,7 +1087,7 @@ boolean echo_armor_available(
 static short row_slot(
 	short row)
 {
-	return row >= _echo_armor_row_helmet && row <= _echo_armor_row_arms ? (short)(row - _echo_armor_row_helmet) : NONE;
+	return row >= _echo_armor_row_helmet && row <= _echo_armor_row_chest ? (short)(row - _echo_armor_row_helmet) : NONE;
 }
 
 static short row_color(
@@ -1223,7 +1285,7 @@ static struct
 } const row_views[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
 	{ .35f, .95f, .35f }, { .615f, .30f, .35f }, { .53f, .34f, .95f }, { .53f, .34f, -.95f }, { .50f, .40f, .2f },
-	{ .42f, .58f, .7f }, { .35f, .95f, .35f }, { .35f, .95f, .35f }, { .615f, .30f, .2f }, { .42f, .60f, .35f }
+	{ .35f, .95f, .35f }, { .35f, .95f, .35f }, { .615f, .30f, .2f }, { .42f, .60f, .35f }
 };
 /* and for a picture of each slot: the node, what is away from it, how much is
 seen and how far it is turned */

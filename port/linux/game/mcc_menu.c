@@ -99,3 +99,24 @@ char const *mcc_menu_multiplayer_map(
 
 	return platform_mcc_menu() && index >= 0 && index < NUMBEROF(maps) ? maps[index] : NULL;
 }
+
+char const *mcc_menu_multiplayer_level(
+	char const *name)
+{
+	static char level[64];
+	char const *file = strrchr(name, '\\');
+	short index;
+
+	if (file == NULL || _strnicmp(name, "levels\\", 7))
+		return name;
+	for (index = 0; mcc_menu_multiplayer_map(index); index++)
+	{
+		if (!csstrcasecmp(file, strrchr(mcc_menu_multiplayer_map(index), '\\')))
+		{
+			snprintf(level, sizeof(level), "mcc_maps\\%s", mcc_menu_multiplayer_map(index));
+			return level;
+		}
+	}
+	/* (co-op plays the campaign's) */
+	return mcc_menu_campaign_level(name);
+}

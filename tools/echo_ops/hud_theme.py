@@ -279,6 +279,8 @@ DIGITS = {
     "9": [[(13, 15), (5, 15), (3, 13), (3, 7), (5, 5), (11, 5), (13, 7), (13, 20), (10, 23), (4, 23)]],
     "%": [[(12.5, 7), (3.5, 21)], [(3, 6), (6.5, 6), (6.5, 10), (3, 10), (3, 6)], [(9.5, 18), (13, 18), (13, 22), (9.5, 22), (9.5, 18)]],
     "m": [[(2.6, 23), (2.6, 13), (7, 13), (8, 14), (8, 23)], [(8, 14), (9, 13), (12.4, 13), (13.4, 14), (13.4, 23)]],
+    "x": [[(4, 13), (12, 23)], [(12, 13), (4, 23)]],
+    ".": [[(3, 21.6), (5.6, 21.6)]],
 }
 
 
@@ -292,6 +294,27 @@ def digits():
             c.line(stroke, 1.95)
         c.c.restore()
     save("hud_digits", c.alpha())
+    # the smart scope: its left half, 128 by 128 units, the reticle's middle at
+    # the right edge's
+    c = Canvas((512, 512), (128, 128))
+    x, y = 128, 64
+    c.line([(44, 26), (30, 40), (30, 88), (44, 102)], 1.2, .9)
+    c.line([(44, 26), (74, 26)], .9, .45)
+    c.line([(44, 102), (74, 102)], .9, .45)
+    c.line([(6, 64), (30, 64)], .9, .6)
+    c.line([(36, 64), (62, 64)], .8, .35)
+    c.ring(x, y, 47, 1.3, .95, math.radians(150), math.radians(210))
+    c.ring(x, y, 52, .7, .4, math.radians(128), math.radians(232))
+    for t in (150, 165, 180, 195, 210):
+        a = math.radians(t)
+        c.line([(x + 47 * math.cos(a), y + 47 * math.sin(a)), (x + 42 * math.cos(a), y + 42 * math.sin(a))], .9, .7)
+    for i in range(5):
+        c.line([(34, 48 + 8 * i), (38 if i % 2 else 41, 48 + 8 * i)], .8, .55)
+    save("hud_scope", glowing(c.alpha(), 5, .8))
+    c = Canvas((64, 64), (16, 16))
+    c.line([(2, 11), (8, 4), (14, 11)], 2.6)
+    save("hud_blip_up", c.alpha())
+
     # a shade behind the weapon and the grenades
     y, x = np.mgrid[0:64, 0:128].astype(np.float32)
     r = np.clip(1 - np.hypot((x - 63.5) / 63.5, (y - 31.5) / 31.5), 0, 1)

@@ -40,6 +40,7 @@ static void mcc_maps_menu_metadata(struct mcc_menu_map *maps, short count)
 		maps[0].titled = TRUE;
 	}
 }
+char const *server_stock_map_title(char const *name) { (void)name; return NULL; }
 #include "under_test.inc"
 
 int main(void)

@@ -242,6 +242,7 @@ symbols in this file:
 #include "bitmaps/bitmap_group.h"
 #include "cache/texture_cache.h"
 #include "effects/contrail_definitions.h"
+#include "smart_scope.h" /* port: port/linux/game/smart_scope.c */
 #endif
 
 /* port/linux/game/pal_tags.c's */
@@ -1225,6 +1226,9 @@ short weapon_rotate_zoom_level(
 	struct weapon_datum *weapon = weapon_get(weapon_index);
 	struct weapon_definition *weapon_definition = weapon_definition_get(weapon->definition_index);
 
+	/* port: a weapon without a scope has a smart one (smart_scope.c) */
+	if (smart_scope_weapon(weapon_index))
+		return zoom_level == NONE && !weapon_reloading(weapon_index) ? 0 : NONE;
 	if (!weapon_reloading(weapon_index))
 	{
 		if (zoom_level>=0 && zoom_level<weapon_definition->weapon.zoom_level_count-1)
@@ -1255,6 +1259,9 @@ real weapon_get_zoom_magnification(
 		match_assert_valid_real("c:\\halo\\SOURCE\\items\\weapons.c", 1442, magnification);
 		match_assert("c:\\halo\\SOURCE\\items\\weapons.c", 1443, magnification>0.0f);
 	}
+	/* port: (smart_scope.c) */
+	else if (zoom_level==0 && smart_scope_weapon(weapon_index))
+		magnification = SMART_SCOPE_MAGNIFICATION;
 
 	return magnification;
 }

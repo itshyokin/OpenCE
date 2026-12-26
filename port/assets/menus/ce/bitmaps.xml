@@ -442,6 +442,12 @@
 	<bitmap name="echo/hud_text">
 		<frame png="ce/port/echo/hud_text__0.png" width="256" height="16"/>
 	</bitmap>
+	<bitmap name="echo/hud_scope">
+		<frame png="ce/port/echo/hud_scope__0.png" width="128" height="128"/>
+	</bitmap>
+	<bitmap name="echo/hud_blip_up">
+		<frame png="ce/port/echo/hud_blip_up__0.png" width="16" height="16"/>
+	</bitmap>
 	<bitmap name="echo/hud_shade">
 		<frame png="ce/port/echo/hud_shade__0.png" width="128" height="64"/>
 	</bitmap>

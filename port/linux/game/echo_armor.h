@@ -19,7 +19,6 @@ enum
 	_echo_armor_row_shoulder_left,
 	_echo_armor_row_shoulder_right,
 	_echo_armor_row_chest,
-	_echo_armor_row_arms,
 	_echo_armor_row_primary,
 	_echo_armor_row_secondary,
 	_echo_armor_row_visor,

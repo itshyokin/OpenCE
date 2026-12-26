@@ -692,6 +692,8 @@ static void render_motion_sensor(
 				real_point2d blip_pos;
 
 				tiny_point2d_get(&blip->position, &blip_pos);
+				/* port: whether it is a floor above or below (echo_hud.c) */
+				echo_hud_blip_height(player->unit_indices[blip_index], local_player_index);
 				render_blip(
 					sensor,
 					blip->type,
@@ -718,6 +720,7 @@ static void render_motion_sensor(
 				real_point2d blip_pos;
 
 				tiny_point2d_get(&sensor->custom_blips[blip_index], &blip_pos);
+				echo_hud_blip_height(NONE, local_player_index);
 				render_blip(
 					sensor,
 					_blip_type_custom,
@@ -1127,7 +1130,8 @@ static void render_blip(
 				blip_draw_size * pulse_scale,
 				fade,
 				blip_color,
-				blip_type == _blip_type_custom);
+				blip_type == _blip_type_custom,
+				blip_type == _blip_type_self);
 			return;
 		}
 		blip_draw_size += pulse_scale * radius;

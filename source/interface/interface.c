@@ -111,6 +111,7 @@ symbols in this file:
 #include "stats_log.h" /* port: port/linux/game/stats_log.c */
 #include "frame_rate_display.h" /* port: port/linux/game/frame_rate_display.c */
 #include "touch_cinematic.h" /* port: port/linux/game/touch_cinematic.c */
+#include "smart_scope.h" /* port: port/linux/game/smart_scope.c */
 
 /* ---------- constants */
 
@@ -605,7 +606,7 @@ void interface_draw_screen(
 				&hud_definition->screen_effects,
 				0,
 				struct hud_screen_effect_definition);
-			boolean zoomed = player_control_get_zoom_level(render.local_player_index) != NONE;
+			boolean zoomed = smart_scope_level(render.local_player_index) != NONE; /* port: smart_scope.c */
 			struct rasterizer_cinematic_screen_effect_parameters parameters;
 
 			csmemset(&parameters, 0, sizeof(parameters));

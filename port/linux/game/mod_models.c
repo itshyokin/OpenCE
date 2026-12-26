@@ -239,6 +239,7 @@ struct model_file
 	unsigned long shaders;
 	long shader_count;
 	unsigned long shader_names[MAXIMUM_SHADERS_PER_MODEL];
+	short shader_permutations[MAXIMUM_SHADERS_PER_MODEL];
 };
 
 /* the nodes a part of a model of many nodes is drawn with, by its vertex
@@ -529,6 +530,7 @@ static boolean model_file_walk(
 		unsigned long length = mods_read_be32(reference + SHADER_REFERENCE_NAME_LENGTH_OFFSET);
 
 		file->shader_names[index] = cursor;
+		file->shader_permutations[index] = mods_read_short(reference + sizeof(struct tag_reference));
 		if (!length || length > 255 || !mods_in_file(cursor, length + 1, file->size) ||
 			file->bytes[cursor + length] != 0 || memchr(file->bytes + cursor, 0, length))
 		{
@@ -1845,9 +1847,11 @@ static struct mod_model *assembled_new(
 		for (shader = 0; shader < file->shader_count; shader++)
 		{
 			long tag_index = shader_tag((char const *)file->bytes + file->shader_names[shader]);
+			short permutation = file->shader_permutations[shader];
 			long same;
 
-			for (same = 0; same < made->model.shaders.count && made->shaders[same].shader.index != tag_index; same++)
+			for (same = 0; same < made->model.shaders.count && (made->shaders[same].shader.index != tag_index ||
+				made->shaders[same].permutation_index != permutation); same++)
 			{
 			}
 			*reason = "it has too many shaders";
@@ -1858,6 +1862,7 @@ static struct mod_model *assembled_new(
 				if (same == MAXIMUM_SHADERS_PER_MODEL)
 					goto refused;
 				csmemset(reference, 0, sizeof(*reference));
+				reference->permutation_index = permutation;
 				reference->shader.group_tag = tag_get_group_tag(tag_index);
 				reference->shader.index = tag_index;
 				reference->shader.name = tag_get_name(tag_index);

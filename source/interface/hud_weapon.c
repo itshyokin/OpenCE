@@ -87,6 +87,8 @@ symbols in this file:
 #include <math.h>
 #include <string.h>
 #include "echo_hud.h" /* port: port/linux/game/echo_hud.c */
+#include "smart_scope.h" /* port: port/linux/game/smart_scope.c */
+#include "melee_lunge.h" /* port: port/linux/game/melee_lunge.c */
 
 /* ---------- constants */
 
@@ -800,8 +802,9 @@ static void hud_update_weapon_local_player(
 					break;
 
 				case _crosshair_state_zoom:
-					result = player_control_get_zoom_level(player->local_player_index) != NONE ?
-						player_control_get_zoom_level(player->local_player_index) + 2 :
+					/* port: (a smart scope keeps the reticle: smart_scope.c) */
+					result = smart_scope_level(player->local_player_index) != NONE ?
+						smart_scope_level(player->local_player_index) + 2 :
 						1;
 					break;
 
@@ -1226,6 +1229,12 @@ static void crosshairs_draw(
 								}
 
 							draw_crosshair:
+								/* port: green on an ally, as in later games (melee_lunge.c) */
+								if ((state_index == _crosshair_state_aim || state_index == _crosshair_state_zoom) &&
+									player_aims_at_ally(unit_index))
+								{
+									color = (color & 0xFF000000) | 0x40E860;
+								}
 								/* port: a frame that is not one of the item's sprites draws
 								nothing, rather than a sprite outside its sequence: a state not
 								yet worked out has none, and the states are worked out each tick

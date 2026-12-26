@@ -1,7 +1,7 @@
 # Echo Ops armor
 
 SPARTAN in the main menu chooses what your Spartan wears: a male or female body,
-a helmet, each shoulder, a chest, forearms, and the primary, secondary, visor and
+a helmet, each shoulder, a chest, and the primary, secondary, visor and
 techsuit colors. A on a row (or a click) opens every choice it has, the pieces as
 pictures in your colors and the colors as swatches; the Spartan beside them tries
 on the one that is pointed at, A keeps it and B goes back. Left and right change
@@ -25,7 +25,7 @@ your own; without one they have Echo Ops'.
 The sets are MARK VI (Halo 4's, `mjolnir`, which is the default), MARK V, RECRUIT
 (`spartan_iv`), AIR ASSAULT, EVA, ODST and SCOUT; `offered_sets` in
 `echo_armor.c` names them, and other files in the folders are not listed. The
-Chief's own (`chief`) is kept for later. The legs are always the Mark VI's and
+Chief's own (`chief`) is kept for later. The forearms and legs are always the Mark VI's and
 the lights are off. TECHSUIT COLOR paints the panels of the suit under the armor;
 NONE leaves them black like the rest of it.
 
@@ -70,7 +70,7 @@ only the sets that have such pieces (Halo 4 has none for the Chief's).
 
 In first person, looking down shows your own body (`display.first_person_legs`):
 the suit, the chest and the legs, in the pose of `first_person_legs.c`. The arms
-are the first-person ones, which wear the forearms.
+are the first-person ones, which wear the Mark VI's forearms.
 
 ## The importer
 
@@ -96,3 +96,13 @@ on one or two of them as it is drawn (`echo_armor_bones.inl`, from a fit of the
 two skeletons at rest). The screen is
 `port/assets/menus/ce/main_menu.spartan.xml`, and its rows are in
 `menu_functions.c`.
+
+## Other models
+
+A mod can replace any other model of a map in the same way, on MCC's maps too:
+`tags/echo_ops/models/<the model's path>.gbxmodel`, such as
+`tags/echo_ops/models/weapons/assault rifle/fp/fp.gbxmodel`. The file's nodes
+have the names of the map's model's. A shader it names is the map's own of that
+name, with its permutation, or a material under `characters/echo_ops`. Markers,
+regions and permutations stay the map's, and every permutation is drawn as the
+file's first geometry.

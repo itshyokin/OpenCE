@@ -280,6 +280,8 @@ symbols in this file:
 #include "mcc_script_effects.h" /* port: MCC campaign effects and host-owned possession */
 #include "mcc_movement.h" /* port: MCC weapon-authored movement penalties */
 #include "sprint.h" /* port: Echo Ops' sprint */
+#include "melee_lunge.h" /* port: Echo Ops' melee lunge */
+#include "smart_scope.h" /* port: Echo Ops' zoom for weapons without a scope */
 
 /* port: port/linux/game/network_objects.c's (a client deletes the host's
 objects on the host's word alone) */
@@ -3950,6 +3952,12 @@ static void biped_update_moving(
 		}
 	}
 
+	/* port: a melee's lunge moves it, over what the player asks (melee_lunge.c) */
+	if (biped->biped.player_melee_ticks &&
+		melee_lunge_movement(biped_index, &physics.forward, &physics.movement_desired))
+	{
+		physics.acceleration_maximum = physics.airborne_acceleration_maximum = 0.12f;
+	}
 	in_flags = physics.in_flags;
 	if (biped->biped.crouch != 0.f)
 	{
@@ -4370,9 +4378,13 @@ boolean biped_update(
 				vehicle's seat, which holds no weapon either) */
 				if (((weapon_index == NONE && biped->unit.parent_seat_index == NONE) ||
 					(weapon_index != NONE && !weapon_prevents_melee_attack(weapon_index))) &&
-					biped->unit.current_zoom_level==NONE)
+					/* port: a smart scope does not (smart_scope.c) */
+					(biped->unit.current_zoom_level==NONE || smart_scope_unit(biped_index)))
 				{
 					short melee_speedup_ticks;
+
+					if (biped->unit.current_zoom_level != NONE)
+						unit_unzoom(biped_index);
 
 					unit_animation_start_action(biped_index, _unit_animation_action_melee);
 					/* port: a player with no weapon (a gametype's loadout of
@@ -4406,14 +4418,22 @@ boolean biped_update(
 					melee_speedup_ticks = biped->biped.player_melee_ticks >> 2;
 					biped->biped.player_melee_ticks -= melee_speedup_ticks;
 					biped->biped.player_melee_attack_tick -= melee_speedup_ticks;
+					/* port: (melee_lunge.c) */
+					melee_lunge_begin(biped_index,
+						(short)(biped->biped.player_melee_ticks - biped->biped.player_melee_attack_tick));
 				}
 			}
 		}
 		else
 		{
+			/* port: the blow waits for a lunge to arrive (melee_lunge.c) */
+			if (biped->biped.player_melee_ticks!=biped->biped.player_melee_attack_tick ||
+				!melee_lunge_waits(biped_index))
+			{
 			if (biped->biped.player_melee_ticks==biped->biped.player_melee_attack_tick)
 				unit_cause_player_melee_damage(biped_index);
 			--biped->biped.player_melee_ticks;
+			}
 		}
 
 		biped_try_to_make_footsteps(biped_index);

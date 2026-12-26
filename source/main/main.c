@@ -1674,6 +1674,7 @@ static void main_change_map_name(
 void main_set_multiplayer_map_name(
 	char const *map_name)
 {
+	map_name = mcc_menu_multiplayer_level(map_name); /* port: MCC's copy of a level without the Xbox's */
 	csstrncpy(main_globals.multiplayer_map_name, map_name, NUMBEROF(main_globals.multiplayer_map_name) - 1);
 	main_globals.multiplayer_map_name[NUMBEROF(main_globals.multiplayer_map_name) - 1] = 0;
 	cache_files_give_time_to_precache(main_globals.multiplayer_map_name);

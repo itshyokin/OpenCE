@@ -17,7 +17,9 @@ boolean echo_hud_active(void);
 void echo_hud_motion_sensor(void);
 /* (motion_sensor.c) one of them: how far to the right and down of the middle,
 of the sensor's radius; `size` is the game's; an objective's is a diamond */
-void echo_hud_blip(real x, real y, real size, real fade, real_rgb_color const *color, boolean objective);
+void echo_hud_blip(real x, real y, real size, real fade, real_rgb_color const *color, boolean objective, boolean own);
+/* (and before it) whose it is, for whether it is above or below the player */
+void echo_hud_blip_height(long unit_index, short local_player_index);
 /* (hud_draw_screen, after the game's own) */
 void echo_hud_draw(struct player_datum *player);
 

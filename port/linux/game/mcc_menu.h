@@ -17,6 +17,8 @@ char const *mcc_menu_map_name(char const *xbox_name);
 /* a campaign level the menus or the game start: MCC's copy of the Xbox's
 when the game starts from MCC, else the name itself */
 char const *mcc_menu_campaign_level(char const *name);
+/* the same for a multiplayer level */
+char const *mcc_menu_multiplayer_level(char const *name);
 /* the level after one of MCC's own campaign levels: 1, or 0 after the last
 or for any other level */
 int mcc_menu_next_level(char const *name, char next[64]);

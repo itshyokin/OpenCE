@@ -237,6 +237,7 @@ SCREENS = {
 # halo_stick_dead_range): config.toml's, for every profile, a screen of their
 # own (a category, as Video Setup's), after the controller's screen's others
 # (the game's own, about 27%, first, then 0% to 50% in steps of 5)
+OPACITIES = [("OFF", "0")] + [(f"{n}%", f"{n / 100:g}") for n in range(10, 101, 10)]
 DEAD_ZONES = [("DEFAULT", "-1")] + [(f"{percent}%", str(percent)) for percent in range(0, 51, 5)]
 SCREENS["gamepad_setup"]["categories"] = SCREENS["gamepad_setup"].get("categories", []) + [
     ("STICK DEAD ZONES", "gamepad_setup/dead_zones",
@@ -299,12 +300,14 @@ SCREENS["video_settings/display"] = {
     ],
 }
 SCREENS["video_settings/user_interface"] = {
-    "screen": "user_interface_settings_screen", "header": _video_header, "spacing": 30,
+    "screen": "user_interface_settings_screen", "header": _video_header, "spacing": 27,
     "rows": [
         ("HUD:", "display.hud", [("ECHO OPS", "echo"), ("CLASSIC", "level")],
          "Echo Ops: seen from inside your helmet. Classic:\neach level's own, as split screen always has.", None),
-        ("HELMET:", "display.hud_helmet", ON_OFF,
-         "The helmet's edge and the visor's blue lines\naround the Echo Ops HUD.", None),
+        ("HELMET SHADOW:", "display.hud_helmet_opacity", OPACITIES,
+         "How dark the helmet's edge around the Echo Ops\nHUD is.", None),
+        ("VISOR LINES:", "display.hud_line_opacity", OPACITIES,
+         "How bright the blue lines around the Echo Ops\nHUD are.", None),
         ("COLOR FRINGE:", "display.hud_aberration", ON_OFF,
          "A little red and blue at the HUD's edges, as if\nseen through curved glass.", None),
         ("HIGH-RES HUD:", "display.high_res_hud", ON_OFF,

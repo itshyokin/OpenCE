@@ -25,6 +25,7 @@ here, and the weapons' are weapon_schematic.c's.
 #include "menu_map_vote.h"
 #include "echo_hud.h"
 #include "weapon_schematic.h"
+#include "smart_scope.h"
 
 #include <math.h>
 #include <string.h>
@@ -32,6 +33,7 @@ here, and the weapons' are weapon_schematic.c's.
 
 char const *config_string(char const *name);
 int config_boolean(char const *name);
+double config_real(char const *name);
 unsigned long config_changes(void);
 long halo_screen_width(void);
 void draw_quad(rectangle2d *rectangle, pixel32 color);
@@ -98,6 +100,7 @@ struct echo_hud_blip
 	real x, y, size;
 	pixel32 color;
 	boolean objective;
+	short level; /* -1 a floor below, 1 above */
 };
 
 /* ---------- globals */
@@ -111,10 +114,11 @@ static struct
 	real shield, lost;
 	unsigned long time, hit_time;
 	boolean sensor;
-	short blip_count;
+	short blip_count, blip_level;
 	struct echo_hud_blip blips[MAXIMUM_BLIPS];
 	/* the settings */
-	boolean chosen, helmet, aberration;
+	boolean chosen, aberration;
+	real helmet, lines;
 } echo_hud = { NONE };
 
 /* ---------- drawing */
@@ -174,12 +178,12 @@ static real number(real x, real y, real height, char const *text, pixel32 color)
 
 	for (; *text; text++)
 	{
-		short cell = *text == '%' ? 10 : *text == 'm' ? 11 : *text - '0';
+		short cell = *text == '%' ? 10 : *text == 'm' ? 11 : *text == 'x' ? 12 : *text == '.' ? 13 : *text - '0';
 
-		if (cell >= 0 && cell < 12)
+		if (cell >= 0 && cell < 14)
 			bitmap_part(bitmap, x, y - 5.f * scale, x + 16.f * scale, y + 23.f * scale, cell * 16.f, 0.f, cell * 16.f + 16.f,
 				28.f, color);
-		x += 14.f * scale;
+		x += (*text == '.' ? 6.f : 14.f) * scale;
 	}
 	return x;
 }
@@ -196,10 +200,13 @@ static void helmet_draw(real width)
 	struct bitmap_data *edge = menu_panel_bitmap("pc\\echo\\hud_helmet", 0);
 	struct bitmap_data *lines = menu_panel_bitmap("pc\\echo\\hud_lines", 0);
 	real middle = (real)floor(width * .5f);
+	pixel32 dark = faded(0xFFFFFFFF, echo_hud.helmet), blue = faded(ECHO_HUD_BLUE, echo_hud.lines);
 
 	/* (the right half is the left's, turned over) */
-	bitmap_part(edge, 0.f, 0.f, middle, 480.f, 0.f, 0.f, 512.f, 512.f, 0xFFFFFFFF);
-	bitmap_part(edge, middle, 0.f, width, 480.f, 512.f, 0.f, 0.f, 512.f, 0xFFFFFFFF);
+	bitmap_part(edge, 0.f, 0.f, middle, 480.f, 0.f, 0.f, 512.f, 512.f, dark);
+	bitmap_part(edge, middle, 0.f, width, 480.f, 512.f, 0.f, 0.f, 512.f, dark);
+	if (echo_hud.lines <= 0.f)
+		return;
 	/* (its fringes stop at the middle, where the halves meet) */
 	fringes(lines, 0.f, 0.f, middle * .75f, 480.f, 0.f, 0.f, 384.f, 512.f, faded(ECHO_HUD_BLUE, .72f));
 	fringes(lines, width - middle * .75f, 0.f, width, 480.f, 384.f, 0.f, 0.f, 512.f, faded(ECHO_HUD_BLUE, .72f));
@@ -259,9 +266,9 @@ static void unit_draw(struct unit_datum const *unit, long player_index, real mid
 			health <= .5f ? ECHO_HUD_AMBER : ECHO_HUD_HEALTH);
 	across("pc\\echo\\hud_shield_frame", middle, -BAR_WIDTH / 2, BAR_WIDTH / 2, TRUE,
 		low ? blink(ECHO_HUD_WARNING, 0x90FF5430) : ECHO_HUD_PALE);
-	if (echo_hud.helmet)
+	if (echo_hud.lines > 0.f)
 		bitmap_part(menu_panel_bitmap("pc\\echo\\hud_text", 0), middle - 80.f, 58.f, middle + 80.f, 68.f, 0.f, 0.f, 256.f,
-			16.f, faded(ECHO_HUD_BLUE, .42f));
+			16.f, faded(ECHO_HUD_BLUE, echo_hud.lines * .7f));
 }
 
 /* a weapon's drawing, as large as it can be in a box and up against its right
@@ -282,11 +289,23 @@ static real schematic_draw(long weapon_index, real right, real middle, real widt
 	return right - width;
 }
 
+/* (the magazine of a weapon with a battery holds no rounds) */
+static boolean has_rounds(long weapon_index, struct weapon_interface_state const *state)
+{
+	struct weapon_definition const *definition = weapon_definition_get(weapon_get(weapon_index)->definition_index);
+	struct weapon_magazine_definition const *magazine;
+
+	if (state->magazine_count <= 0 || definition->weapon.magazines.count <= 0)
+		return FALSE;
+	magazine = TAG_BLOCK_GET_ELEMENT(&definition->weapon.magazines, 0, struct weapon_magazine_definition);
+	return magazine->rounds_loaded_maximum > 0;
+}
+
 /* what a weapon has besides what is loaded: rounds, or its battery */
 static pixel32 reserve(long weapon_index, struct weapon_interface_state *state, char *text)
 {
 	weapon_build_weapon_interface_state(weapon_index, state);
-	if (state->magazine_count > 0)
+	if (has_rounds(weapon_index, state))
 	{
 		sprintf(text, "%d", state->magazines[0].rounds_remaining);
 		return state->magazines[0].rounds_remaining ? ECHO_HUD_PALE : ECHO_HUD_WARNING;
@@ -308,7 +327,7 @@ static void rounds_draw(long weapon_index, struct weapon_interface_state const *
 	real step, height;
 	boolean low;
 
-	if (state->magazine_count <= 0)
+	if (!has_rounds(weapon_index, state))
 	{
 		real heat = PIN(state->heat, 0.f, 1.f);
 
@@ -317,8 +336,6 @@ static void rounds_draw(long weapon_index, struct weapon_interface_state const *
 			state->overheated ? blink(ECHO_HUD_WARNING, 0x80FF5430) : heat > .7f ? ECHO_HUD_AMBER : ECHO_HUD_BLUE);
 		return;
 	}
-	if (definition->weapon.magazines.count <= 0)
-		return;
 	most = TAG_BLOCK_GET_ELEMENT(&definition->weapon.magazines, 0, struct weapon_magazine_definition)->rounds_loaded_maximum;
 	loaded = state->magazines[0].rounds_loaded;
 	if (most <= 0)
@@ -426,12 +443,34 @@ static void tracker_draw(void)
 		real bx = x + blip->x * (TRACKER_RADIUS - 3.f), by = y + blip->y * (TRACKER_RADIUS - 3.f);
 
 		bitmap_part(dot, bx - blip->size, by - blip->size, bx + blip->size, by + blip->size, 0.f, 0.f, 16.f, 16.f, blip->color);
+		/* (a mark over one that is a floor up) */
+		if (blip->level > 0)
+			bitmap_part(menu_panel_bitmap("pc\\echo\\hud_blip_up", 0), bx - 4.f, by - blip->size - 6.5f, bx + 4.f, by - blip->size + 1.5f,
+				0.f, 0.f, 16.f, 16.f, blip->color);
 		if (blip->objective)
 			bar(bx - 1.f, by - blip->size - 2.f, bx + 1.f, by + blip->size + 2.f, blip->color);
 	}
 	/* (how far its edge is: a world unit is ten feet) */
 	sprintf(text, "%dm", (int)(hud_globals->defaults.motion_sensor_range * 3.048f + .5f));
 	number(x - TRACKER_RADIUS - 2.f, y + TRACKER_RADIUS - 5.f, 7.f, text, faded(ECHO_HUD_PALE, .8f));
+}
+
+/* the smart scope's lines, which come in from the sides */
+static void scope_draw(short local_player_index, real middle)
+{
+	struct bitmap_data *half = menu_panel_bitmap("pc\\echo\\hud_scope", 0);
+	real amount = smart_scope_amount(local_player_index), away;
+	pixel32 color;
+
+	if (amount <= 0.f)
+		return;
+	away = (1.f - amount) * 26.f;
+	color = faded(ECHO_HUD_BLUE, amount * .85f);
+	fringes(half, middle - 128.f - away, 176.f, middle - away, 304.f, 0.f, 0.f, 128.f, 128.f, color);
+	fringes(half, middle + away, 176.f, middle + 128.f + away, 304.f, 128.f, 0.f, 0.f, 128.f, color);
+	bitmap_part(half, middle - 128.f - away, 176.f, middle - away, 304.f, 0.f, 0.f, 128.f, 128.f, color);
+	bitmap_part(half, middle + away, 176.f, middle + 128.f + away, 304.f, 128.f, 0.f, 0.f, 128.f, color);
+	number(middle + 84.f + away, 290.f, 7.f, "1.3x", faded(ECHO_HUD_PALE, amount * .8f));
 }
 
 /* ---------- code */
@@ -445,7 +484,8 @@ boolean echo_hud_active(
 	{
 		changes = config_changes();
 		echo_hud.chosen = !strcmp(config_string("display.hud"), "echo");
-		echo_hud.helmet = config_boolean("display.hud_helmet") != 0;
+		echo_hud.helmet = (real)PIN(config_real("display.hud_helmet_opacity"), 0., 1.);
+		echo_hud.lines = (real)PIN(config_real("display.hud_line_opacity"), 0., 1.);
 		echo_hud.aberration = config_boolean("display.hud_aberration") != 0;
 	}
 	return echo_hud.chosen && local_player_count() == 1 && menu_panel_bitmap("pc\\echo\\hud_shield_frame", 0) != NULL;
@@ -464,9 +504,11 @@ void echo_hud_blip(
 	real size,
 	real fade,
 	real_rgb_color const *color,
-	boolean objective)
+	boolean objective,
+	boolean own)
 {
 	struct echo_hud_blip *blip = &echo_hud.blips[echo_hud.blip_count];
+	real_rgb_color tinted;
 
 	if (echo_hud.blip_count == MAXIMUM_BLIPS || fade <= .02f)
 		return;
@@ -475,8 +517,39 @@ void echo_hud_blip(
 	blip->y = y;
 	blip->size = PIN(3.f + size * .5f, 3.f, 8.f);
 	blip->objective = objective;
+	{
+		/* (the player's own is blue, and one below is darker) */
+		static real_rgb_color const self = { .45f, .75f, 1.f };
+		real shade = !own && echo_hud.blip_level < 0 ? .42f : 1.f;
+
+		if (own)
+			color = &self;
+		tinted.red = color->red * shade;
+		tinted.green = color->green * shade;
+		tinted.blue = color->blue * shade;
+		color = &tinted;
+	}
+	blip->level = own ? 0 : echo_hud.blip_level;
 	blip->color = (pixel32)(PIN(fade, 0.f, 1.f) * 255.f) << 24 | (pixel32)(PIN(color->red, 0.f, 1.f) * 255.f) << 16 |
 		(pixel32)(PIN(color->green, 0.f, 1.f) * 255.f) << 8 | (pixel32)(PIN(color->blue, 0.f, 1.f) * 255.f);
+}
+
+void echo_hud_blip_height(
+	long unit_index,
+	short local_player_index)
+{
+	struct unit_datum const *unit = unit_try_and_get(unit_index);
+	long player_index = unit ? local_player_get_player_index(local_player_index) : NONE;
+	struct unit_datum const *own = player_index != NONE ? unit_try_and_get(player_get(player_index)->unit_index) : NULL;
+
+	echo_hud.blip_level = 0;
+	if (own)
+	{
+		real up = unit->object.bounding_sphere_center.z - own->object.bounding_sphere_center.z;
+
+		/* (about a floor: three meters) */
+		echo_hud.blip_level = up > 1.f ? 1 : up < -1.f ? -1 : 0;
+	}
 }
 
 void echo_hud_draw(
@@ -493,8 +566,9 @@ void echo_hud_draw(
 		echo_hud.shield = echo_hud.lost = 0.f;
 		echo_hud.time = system_milliseconds();
 	}
-	if (echo_hud.helmet)
+	if (echo_hud.helmet > 0.f || echo_hud.lines > 0.f)
 		helmet_draw(width);
+	scope_draw(player->local_player_index, (real)floor(width * .5f));
 	if (echo_hud.sensor)
 		tracker_draw();
 	echo_hud.sensor = FALSE;

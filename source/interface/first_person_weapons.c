@@ -127,6 +127,7 @@ symbols in this file:
 #include "units/units.h"
 #include "echo_armor.h" /* port: port/linux/game/echo_armor.c */
 #include "sprint.h" /* port: port/linux/game/sprint.c */
+#include "smart_scope.h" /* port: port/linux/game/smart_scope.c */
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
 #include "viewmodel_shield.h" /* port: port/linux/game/viewmodel_shield.c */
 
@@ -652,7 +653,8 @@ void first_person_weapon_render_update(
 			first_person_weapon->weapon_index!=NONE)
 		{
 			boolean visible= director_get_perspective(render.local_player_index)==_director_perspective_first_person &&
-				player_control_get_zoom_level(render.local_player_index)==NONE;
+				/* port: a smart scope leaves it in view (smart_scope.c) */
+				smart_scope_level(render.local_player_index)==NONE;
 
 			first_person_weapon_set_visibility(render.local_player_index, visible);
 			if (first_person_weapon->visible)
@@ -1498,6 +1500,9 @@ static void first_person_weapon_build_node_matrices(
 					node_count);
 			}
 		}
+		/* port: a smart scope moves them aside */
+		smart_scope_pose(local_player_index, first_person_weapon->unit_index, &render.camera, first_person_weapon->node_matrices,
+			(short)MIN(animation_graph->nodes.count, MAXIMUM_NODES_PER_ANIMATION));
 		/* the pose between the last two ticks (render_interpolation.c) */
 		/* port: no more nodes than the weapon's matrices hold (a map's count);
 		the weapon and its graph tell its poses from another weapon's */

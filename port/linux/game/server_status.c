@@ -465,6 +465,19 @@ static struct
 	{ "wizard", "Wizard" },
 };
 
+char const *server_stock_map_title(
+	char const *name)
+{
+	long index;
+
+	for (index = 0; index < (long)NUMBEROF(server_map_titles); index++)
+	{
+		if (!strcmp(name, server_map_titles[index].name))
+			return server_map_titles[index].title;
+	}
+	return NULL;
+}
+
 static void server_status_map(
 	void *context,
 	char const *name,

@@ -23,6 +23,9 @@ list, loader, resource directory or display index is used here.
 #include "../src/mcc_manifest.h"
 #include "../src/mcc_menu_metadata.h"
 
+/* server_status.c: a stock map's title, or NULL */
+char const *server_stock_map_title(char const *name);
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -381,6 +384,13 @@ static void mcc_map_titles(struct mcc_menu_map *maps, short count)
             size_t n,k,length=(size_t)(base-map->file_name);
             memcpy(package,map->file_name,length);package[length]=0;
             if (mcc_map_package_is_item(package) || !csstrcasecmp(package,"_echo_ops")) continue;
+            /* (MCC's own maps of Halo 1, by the names they have in its menus) */
+            if (!csstrcasecmp(package,"_halo1")) {
+                char const *title=server_stock_map_title(base+1);
+                for (n=0;title && title[n] && n<63;n++) map->name[n]=(unsigned char)title[n];
+                if (title) {map->name[n]=0;map->titled=TRUE;}
+                continue;
+            }
             /* Preserve the established human-named package disambiguator. */
             for (n=0;map->name[n];n++) {}
             map->name[n++]=' ';map->name[n++]='[';

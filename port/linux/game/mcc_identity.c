@@ -6,6 +6,7 @@
 #include "networking/network_game_globals.h"
 #include "interface/ui_widget.h"
 #include "mcc_cache.h"
+#include "mcc_menu.h"
 #include "mcc_identity.h"
 #include "mcc_maps.h"
 #include "mcc_package.h"
@@ -71,6 +72,8 @@ static int mcc_identity_metadata(char const *name, unsigned char digest[32])
     char const *leaf=strrchr(name,'\\');
     memset(digest,0,32);
     if (!leaf || !strchr(name+9,'\\')) return 1;
+    /* MCC's own maps are in no package, so there is nothing about one */
+    if (mcc_menu_stock_level(name)) return 1;
     return mcc_manifest_package_root(name,root) &&
         mcc_share_metadata_digest(root,-1,leaf+1,digest,reason);
 }
