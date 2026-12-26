@@ -37,6 +37,17 @@ static int discovery_enabled(void)
 #endif
 }
 
+/* Echo Ops: MCC's own maps and sounds are the game's data here, so they are
+found whether or not Workshop items are listed (game.workshop_maps) */
+static int installed_game_enabled(void)
+{
+#if defined(HALO_ANDROID) || defined(HALO_WEB)
+	return 0;
+#else
+	return 1;
+#endif
+}
+
 /* ---------- parsing */
 
 static void copy_text(char *out, unsigned size, const char *text)
@@ -666,12 +677,12 @@ static int installed_file(const char *in, const char *file, char *path, unsigned
 
 int steam_workshop_halo1_menu(char *path, unsigned long size)
 {
-	return discovery_enabled() && installed_file(MCC_MAPS, "ui.map", path, size) && is_file(path);
+	return installed_game_enabled() && installed_file(MCC_MAPS, "ui.map", path, size) && is_file(path);
 }
 
 int steam_workshop_halo1_sound(const char *file, char *path, unsigned long size)
 {
-	return discovery_enabled() && installed_file(MCC_SOUNDS, file, path, size) && is_file(path);
+	return installed_game_enabled() && installed_file(MCC_SOUNDS, file, path, size) && is_file(path);
 }
 
 /* Only the two resource names in MCC package/shared namespaces are redirected.
@@ -685,7 +696,7 @@ int steam_workshop_resource_path(const char *request, const char *maps, char *pa
 	unsigned index;
 	int count, library, result = 0;
 
-	if (!discovery_enabled() || strlen(request) >= sizeof(relative) ||
+	if (!installed_game_enabled() || strlen(request) >= sizeof(relative) ||
 		strlen(maps) + strlen(request) + 2 > STEAM_WORKSHOP_PATH_SIZE)
 		return 0;
 	for (index = 0; request[index]; index++)
