@@ -16,7 +16,7 @@ typedef union { struct { real i,j,k; }; real n[3]; } real_vector3d;
 static struct unit_datum { struct { int type; } object; struct { unsigned long flags; } unit; } entity, *object=&entity;
 static struct { struct { real acceleration_scale; } object; } definition, *object_definition=&definition;
 static struct { struct damage_definition damage; } effect, *damage_effect=&effect;
-static struct { real_vector3d direction; real scale; } hit, *damage=&hit;
+static struct { real_vector3d direction; real scale; int epicenter; } hit, *damage=&hit;
 static int object_index, loaded=1, calls;
 static real_vector3d received;
 static int mcc_cache_tags_loaded(void) { return loaded; }
@@ -32,6 +32,7 @@ static void capture(int index, real_vector3d const *v) { received=*v; ++calls; }
 #define biped_accelerate capture
 #define vehicle_accelerate capture
 #define item_accelerate(i,v,d) capture(i,v)
+#define crate_accelerate(i,v,p) capture(i,v)
 #include "under_test.inc"
 #define CHECK(c) do { if (!(c)) { fprintf(stderr,"line %d: %s\n",__LINE__,#c); return 1; } } while(0)
 int main(int argc, char **argv) {

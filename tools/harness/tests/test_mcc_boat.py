@@ -32,8 +32,8 @@ def executable(code):
         "physics_powered_mass_point_index", "friction_evaluate", "physics_compute_new",
         "physics_update_old", "physics_update_new"))
     # Rename only the entry point so the harness can observe the passed controls.
-    dispatch = function(physics, "physics_update").replace(
-        "void physics_update(", "void production_physics_update(", 1)
+    dispatch = function(physics, "physics_update_internal").replace(
+        "void physics_update_internal(", "void production_physics_update(", 1)
     consumer += dispatch
     return build("mcc_boat", (("types.inc", types), ("vectors.inc", vectors),
                               ("consumer.inc", consumer), ("under_test.inc", code)))
