@@ -169,7 +169,7 @@ class Model {
 		const i = this.regions[region][piece], D = this.data.at(i), rv = D["raw vertices"], out = [];
 		if (!rv || !rv.length) return [];
 		const P = rv.column(["position"], 3), T = rv.column(["texcoord"], 2), N = rv.column(["normal"], 3), G = rv.column(["tangent"], 3), C = rv.column(["binormal"], 3);
-		const ni = rv.column(["node indices", "node index"], 4), nw = rv.column(["node weights", "node weight"], 4), map = blockIn(this.maps.at(i)).first(), ix = D["raw indices"].first();
+		const ni = rv.column(["node indices", "node index"], 4), nw = rv.column(["node weights", "node weight"], 4), map = blockIn(this.maps.at(i) ?? {})?.first() ?? this.nodes.map((_, n) => n), ix = D["raw indices"].first();
 		const made = new Map(), vertex = v => { if (made.has(v)) return made.get(v);
 			const three = (A, f = (x => x)) => [0, 1, 2].map(k => f(A[v*3+k], k)), w = [];
 			for (let k = 0; k < 4; k++) if ((ni[v*4+k] & 255) !== 255 && nw[v*4+k] > 0) w.push([map[ni[v*4+k] & 255] & 255, nw[v*4+k]]);

@@ -1219,7 +1219,7 @@ void hud_render_unit_interface(
 						0.0f,
 						&corner);
 					if (echo)
-						echo_hud_motion_sensor(corner.x, corner.y);
+						echo_hud_motion_sensor();
 					motion_sensor_draw_screen(
 						local_player_index,
 						local_player_count() > 1,

@@ -688,6 +688,10 @@ static const struct config_setting config_settings[] =
 	{ "display.hud", _config_string, "\"echo\"", "HALO_HUD", _environment_value, _platform_all,
 		"\"echo\": Echo Ops' HUD for one player's screen. \"level\": the one that\n"
 		"each level has, as in split screen." },
+	{ "display.hud_helmet", _config_boolean, "true", "HALO_HUD_HELMET", _environment_value, _platform_all,
+		"The helmet's edge and the visor's lines around Echo Ops' HUD." },
+	{ "display.hud_aberration", _config_boolean, "true", "HALO_HUD_ABERRATION", _environment_value, _platform_all,
+		"A little red and blue at the edges of Echo Ops' HUD, as through glass." },
 	{ "armor.helmet", _config_string, "\"mjolnir\"", "HALO_ARMOR_HELMET", _environment_value, _platform_all,
 		"Echo Ops: your Spartan's pieces, by the names of the files in a mod's\n"
 		"tags/characters/echo_ops/armor. The main menu's SPARTAN sets them." },

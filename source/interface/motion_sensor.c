@@ -108,6 +108,7 @@ symbols in this file:
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "units/vehicles.h"
+#include "echo_hud.h" /* port: port/linux/game/echo_hud.c */
 
 /* ---------- constants */
 
@@ -729,7 +730,8 @@ static void render_motion_sensor(
 		}
 	}
 
-	rasterizer_hud_motion_sensor_blip_end(&center_point, sweep_theta);
+	if (!echo_hud_active())
+		rasterizer_hud_motion_sensor_blip_end(&center_point, sweep_theta);
 
 render_motion_sensor_done:
 	{
@@ -1003,7 +1005,9 @@ static void blip_begin(
 	game_engine_motion_sensor_viewer(local_player_index);
 	scale[0] = in_multiplayer ? 0.75f : 1.0f;
 	center_point = *reference;
-	rasterizer_hud_motion_sensor_blip_begin();
+	/* port: Echo Ops' HUD draws its own (port/linux/game/echo_hud.c) */
+	if (!echo_hud_active())
+		rasterizer_hud_motion_sensor_blip_begin();
 
 	return;
 }
@@ -1114,6 +1118,18 @@ static void render_blip(
 				1.0);
 		}
 
+		/* port: (as far out as its edge, 1) */
+		if (echo_hud_active())
+		{
+			echo_hud_blip(
+				-blip_position.x / hud_globals->defaults.motion_sensor_scale,
+				blip_position.y / hud_globals->defaults.motion_sensor_scale,
+				blip_draw_size * pulse_scale,
+				fade,
+				blip_color,
+				blip_type == _blip_type_custom);
+			return;
+		}
 		blip_draw_size += pulse_scale * radius;
 		rasterizer_hud_motion_sensor_blip_draw(
 			&blip_position,

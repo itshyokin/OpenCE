@@ -301,15 +301,12 @@ SCREENS["video_settings/display"] = {
 SCREENS["video_settings/user_interface"] = {
     "screen": "user_interface_settings_screen", "header": _video_header, "spacing": 30,
     "rows": [
-        # (switched to on the way back to the main menu, and back from the
-        # Xbox's with Y: port/linux/game/menu_switch.c)
-        ("MAIN MENU:", "display.menus", [("PC", "pc"), ("XBOX", "xbox")],
-         "PC: Custom Edition's. Xbox: the original's, without\nthe server browser, internet play or these settings.",
-         None),
-        ("MENU STYLE:", "display.map_selection_layout", [("DEFAULT", "original"), ("MODERN", "filmstrip"), ("XBOX", "xbox")],
-         "Default lists names. Modern adds thumbnails.\nXbox shows three cards side by side.", None),
-        ("THUMBNAIL STYLE:", "display.map_thumbnail_style", [("DEFAULT", "default"), ("ORIGINAL", "original")],
-         "Default fills the panel. Original centres a smaller\npicture with a border.", None),
+        ("HUD:", "display.hud", [("ECHO OPS", "echo"), ("CLASSIC", "level")],
+         "Echo Ops: seen from inside your helmet. Classic:\neach level's own, as split screen always has.", None),
+        ("HELMET:", "display.hud_helmet", ON_OFF,
+         "The helmet's edge and the visor's blue lines\naround the Echo Ops HUD.", None),
+        ("COLOR FRINGE:", "display.hud_aberration", ON_OFF,
+         "A little red and blue at the HUD's edges, as if\nseen through curved glass.", None),
         ("HIGH-RES HUD:", "display.high_res_hud", ON_OFF,
          "Draw the HUD from the high-res redraws; off\ndraws the game's own pictures.", None),
         ("HIGH-RES TEXT:", "display.high_res_text", ON_OFF,

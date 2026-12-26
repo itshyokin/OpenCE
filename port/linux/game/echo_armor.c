@@ -112,6 +112,10 @@ enum
 	_shader_model_not_alpha_tested_bit = 2,
 
 	/* poses made for this frame and the last few */
+	_stance_armed = 0,
+	_stance_armor,
+	NUMBER_OF_STANCES,
+
 	NUMBER_OF_POSES = 64,
 	NUMBER_OF_ARMOR_NODES = 59,
 	NUMBER_OF_CAMPAIGN_NODES = 19
@@ -254,6 +258,8 @@ static struct
 	short set_count;
 	unsigned long scans;
 	long undersuits[NUMBER_OF_BODIES], hands_undersuit, pose;
+	/* how the menus' Spartan stands: holding the rifle, and showing the armor */
+	long rifle, stances[NUMBER_OF_STANCES];
 
 	/* the map's table of tags, and the one with ours after it */
 	struct cache_file_tag_instance *original, *table;
@@ -305,6 +311,7 @@ static struct
 		/* the player's own, over the row's */
 		real turned, closer, raised;
 		short row_seen;
+		boolean armed;
 	} preview;
 	/* the pictures that the menu wants drawn in this frame */
 	struct
@@ -437,6 +444,9 @@ static void pieces_find(
 	armor.undersuits[_body_female] = port_mods_file_find(ARMOR_FOLDER FEMALE_FOLDER UNDERSUIT ".gbxmodel", map);
 	armor.hands_undersuit = port_mods_file_find(ARMOR_FOLDER "hands\\" UNDERSUIT ".gbxmodel", map);
 	armor.pose = port_mods_file_find(ARMOR_FOLDER "pose.gbxmodel", map);
+	armor.rifle = port_mods_file_find(ARMOR_FOLDER "rifle\\assault_rifle.gbxmodel", map);
+	armor.stances[_stance_armed] = port_mods_file_find(ARMOR_FOLDER "menu.pose", map);
+	armor.stances[_stance_armor] = port_mods_file_find(ARMOR_FOLDER "spartan.pose", map);
 	if (armor.undersuits[_body_male] < 0)
 		armor.set_count = 0;
 }
@@ -1231,13 +1241,92 @@ static struct
 	{ "b_l_forearm", { 0.f, .0f, -.075f }, .25f, .9f }
 };
 
-/* the Spartan's stance in the menu */
-static real_matrix4x3 menu_pose[MAXIMUM_NODES_PER_MODEL];
+/* the Spartan's stance in the menu: for the pictures, and as it is now */
+static real_matrix4x3 menu_pose[MAXIMUM_NODES_PER_MODEL], stance_pose[MAXIMUM_NODES_PER_MODEL];
+
+/* a stance's file: a moving one, whose last frame is its first again */
+struct stance_header
+{
+	char signature[4]; /* "EPOS" */
+	unsigned short node_count, frame_count;
+	real rate; /* frames a second */
+};
+
+/* where a node is, as real_matrix4x3 has it but for the scale */
+struct stance_node
+{
+	real_vector3d forward, left, up;
+	real_point3d position;
+};
+
+static struct
+{
+	unsigned long scans;
+	struct stance_header header;
+	struct stance_node *nodes; /* a frame's after another's */
+} stances[NUMBER_OF_STANCES];
+
+/* the stance's nodes now, in stance_pose; FALSE when it has no file */
+static boolean stance_make(
+	short stance,
+	short node_count)
+{
+	struct stance_header *header = &stances[stance].header;
+	long file = armor.stances[stance], frame, next, node;
+	real at, part;
+
+	if (stances[stance].scans != armor.scans)
+	{
+		stances[stance].scans = armor.scans;
+		if (stances[stance].nodes)
+			free(stances[stance].nodes);
+		stances[stance].nodes = NULL;
+		if (file >= 0 && port_mods_file_read(file, 0, header, sizeof(*header)) && !memcmp(header->signature, "EPOS", 4) &&
+			header->node_count == node_count && header->node_count <= MAXIMUM_NODES_PER_MODEL &&
+			header->frame_count > 1 && header->frame_count <= 1024 && header->rate > 0.f && header->rate < 1000.f)
+		{
+			long size = header->node_count * header->frame_count * sizeof(struct stance_node);
+
+			stances[stance].nodes = malloc(size);
+			if (stances[stance].nodes && !port_mods_file_read(file, sizeof(*header), stances[stance].nodes, size))
+			{
+				free(stances[stance].nodes);
+				stances[stance].nodes = NULL;
+			}
+		}
+	}
+	if (!stances[stance].nodes)
+		return FALSE;
+	at = (real)fmod(system_milliseconds() * .001 * header->rate, header->frame_count - 1.);
+	frame = PIN((long)at, 0, header->frame_count - 2);
+	next = frame + 1;
+	part = at - frame;
+	for (node = 0; node < header->node_count; node++)
+	{
+		struct stance_node const *a = &stances[stance].nodes[frame * header->node_count + node];
+		struct stance_node const *b = &stances[stance].nodes[next * header->node_count + node];
+		real_matrix4x3 *out = &stance_pose[node];
+		short index;
+
+		/* (a thirtieth of a second apart: a straight line between them will do) */
+		for (index = 0; index < 3; index++)
+		{
+			out->forward.n[index] = a->forward.n[index] + (b->forward.n[index] - a->forward.n[index]) * part;
+			out->left.n[index] = a->left.n[index] + (b->left.n[index] - a->left.n[index]) * part;
+			out->up.n[index] = a->up.n[index] + (b->up.n[index] - a->up.n[index]) * part;
+			out->position.n[index] = a->position.n[index] + (b->position.n[index] - a->position.n[index]) * part;
+		}
+		out->scale = 1.f;
+	}
+	return TRUE;
+}
 
 /* one of the armor's models over the finished frame, in this part of the
-menus, looked at from the front */
+menus, looked at from the front, and what it `holds` (NONE: nothing) */
 static void view_draw(
 	long tag,
+	long holds,
+	real_matrix4x3 const *pose,
 	struct model const *model,
 	rectangle2d const *bounds,
 	real_point3d const *target,
@@ -1266,7 +1355,7 @@ static void view_draw(
 	quaternion_from_angle_and_vector(&rotation, turned, &up);
 	matrix4x3_from_point_and_quaternion(&turn, &origin, &rotation);
 	for (index = 0; index < model->nodes.count; index++)
-		matrix4x3_multiply(&turn, &menu_pose[index], &nodes[index]);
+		matrix4x3_multiply(&turn, &pose[index], &nodes[index]);
 	matrix4x3_transform_point(&turn, target, &center);
 
 	memset(&parameters, 0, sizeof(parameters));
@@ -1320,6 +1409,7 @@ static void view_draw(
 	if (!background)
 		rasterizer_window_clear_depth();
 	rasterizer_models_begin(TRUE);
+	for (; tag != NONE; tag = holds, holds = NONE)
 	render_model(
 		armor.table[tag].tag_index,
 		1000.f,
@@ -1399,10 +1489,23 @@ static void pictures_draw(
 				target.z = menu_pose[node].position.z + picture_views[slot].away.k;
 			}
 		}
-		view_draw(tag, armor.skeleton, &armor.wanted[index].bounds, &target, picture_views[slot].extent, .12f,
+		view_draw(tag, NONE, menu_pose, armor.skeleton, &armor.wanted[index].bounds, &target, picture_views[slot].extent, .12f,
 			picture_views[slot].turn, armor.wanted[index].focused ? &focused : &plain);
 	}
 	armor.wanted_count = 0;
+}
+
+/* where the armed Spartan stands now, for the shade under its feet (the
+backdrop is drawn before it, so it is where it was a frame ago) */
+boolean echo_armor_preview_ground(
+	rectangle2d *bounds)
+{
+	if (!armor.preview.armed || system_milliseconds() - armor.preview.time > 250)
+		return FALSE;
+	set_rectangle2d(bounds, (short)(armor.preview.x + armor.preview.width * 12 / 100),
+		(short)(armor.preview.y + armor.preview.height * 86 / 100), (short)(armor.preview.x + armor.preview.width * 92 / 100),
+		(short)(armor.preview.y + armor.preview.height * 97 / 100));
+	return TRUE;
 }
 
 void echo_armor_preview_draw(
@@ -1416,6 +1519,8 @@ void echo_armor_preview_draw(
 		(short)PIN(armor.preview.row, 0, NUMBER_OF_ECHO_ARMOR_ROWS - 1);
 	real_point3d target = { 0.f, 0.f, 0.f };
 	rectangle2d bounds;
+	boolean armed;
+	long rifle = NONE;
 
 	if (!armor.preview.wanted)
 	{
@@ -1457,7 +1562,17 @@ void echo_armor_preview_draw(
 	target.z = armor.preview.height_seen + armor.preview.raised;
 	set_rectangle2d(&bounds, armor.preview.x, armor.preview.y, (short)(armor.preview.x + armor.preview.width),
 		(short)(armor.preview.y + armor.preview.height));
-	view_draw(armor.first_tag + MAXIMUM_ARMOR_SHADERS, &armor.body_tag, &bounds, &target,
+	/* (armed on the menus that only show it) */
+	armed = armor.preview.row == NONE && armor.rifle >= 0 && stance_make(_stance_armed, (short)armor.body_tag.nodes.count);
+	armor.preview.armed = armed;
+	if (armed)
+	{
+		short made = 0;
+
+		rifle = picture_tag(armor.rifle, &made);
+	}
+	view_draw(armor.first_tag + MAXIMUM_ARMOR_SHADERS, rifle,
+		armed || stance_make(_stance_armor, (short)armor.body_tag.nodes.count) ? stance_pose : menu_pose, &armor.body_tag, &bounds, &target,
 		armor.preview.extent / armor.preview.closer, .06f, armor.preview.turn + armor.preview.turned, NULL);
 	pictures_draw();
 }

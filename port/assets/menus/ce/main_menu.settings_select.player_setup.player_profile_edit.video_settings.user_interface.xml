@@ -13,9 +13,9 @@
 	</widget>
 	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/options_menu" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_children" description="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/help">
 		<data input="port settings help"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_menus" x="54" y="73"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_map_selection_layout" x="54" y="103"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_map_thumbnail_style" x="54" y="133"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud_helmet" x="54" y="103"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud_aberration" x="54" y="133"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_high_res_hud" x="54" y="163"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_high_res_text" x="54" y="193"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_widescreen_loading" x="54" y="223"/>
@@ -26,31 +26,31 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/button_ok" x="380" y="1"/>
 		<child widget="common_button_cancel" x="510" y="1"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_menus" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/menus_label"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/menus_spinner" x="320" y="1"/>
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_label"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_spinner" x="320" y="1"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/menus_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="0" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="0" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/menus_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="PC|XBOX" setting="display.menus" values="pc|xbox" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="ECHO OPS|CLASSIC" setting="display.hud" values="echo|level" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
 		<on event="created" run="port setting load"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_map_selection_layout" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_selection_layout_label"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_selection_layout_spinner" x="320" y="1"/>
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud_helmet" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_helmet_label"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_helmet_spinner" x="320" y="1"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_selection_layout_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="1" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_helmet_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="1" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_selection_layout_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="DEFAULT|MODERN|XBOX" setting="display.map_selection_layout" values="original|filmstrip|xbox" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_helmet_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="ON|OFF" setting="display.hud_helmet" values="true|false" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
 		<on event="created" run="port setting load"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_map_thumbnail_style" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_thumbnail_style_label"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_thumbnail_style_spinner" x="320" y="1"/>
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_hud_aberration" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_aberration_label"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_aberration_spinner" x="320" y="1"/>
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_thumbnail_style_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="2" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_aberration_label" type="text" controller="1" width="300" height="22" string_list="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels" string_index="2" font="ui\large_ui" color="#FFD2DCE6" text_x="13" text_y="4">
 	</widget>
-	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/map_thumbnail_style_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="DEFAULT|ORIGINAL" setting="display.map_thumbnail_style" values="default|original" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
+	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/hud_aberration_spinner" type="spinner" left="3" top="2" width="147" height="20" flags="pass_unhandled_to_focused_child left_right_tabs_items" strings="ON|OFF" setting="display.hud_aberration" values="true|false" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="1" header_bitmap="bitmaps/arrow_sm_left" footer_bitmap="bitmaps/arrow_sm_right" header_bounds="7 -6 19 0" footer_bounds="7 150 19 156">
 		<on event="created" run="port setting load"/>
 	</widget>
 	<widget name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/op_high_res_hud" width="512" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/option_bkds" color="#FFD2DCE6">
@@ -91,18 +91,18 @@
 		<on event="left_mouse" run="mouse emit accept event"/>
 	</widget>
 	<strings name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/labels">
-		<string text="MAIN MENU:"/>
-		<string text="MENU STYLE:"/>
-		<string text="THUMBNAIL STYLE:"/>
+		<string text="HUD:"/>
+		<string text="HELMET:"/>
+		<string text="COLOR FRINGE:"/>
 		<string text="HIGH-RES HUD:"/>
 		<string text="HIGH-RES TEXT:"/>
 		<string text="WIDESCREEN LOADING:"/>
 	</strings>
 	<strings name="main_menu/settings_select/player_setup/player_profile_edit/video_settings/user_interface/help_strings">
 		<string text=""/>
-		<string text="PC: Custom Edition's. Xbox: the original's, without\nthe server browser, internet play or these settings."/>
-		<string text="Default lists names. Modern adds thumbnails.\nXbox shows three cards side by side."/>
-		<string text="Default fills the panel. Original centres a smaller\npicture with a border."/>
+		<string text="Echo Ops: seen from inside your helmet. Classic:\neach level's own, as split screen always has."/>
+		<string text="The helmet's edge and the visor's blue lines\naround the Echo Ops HUD."/>
+		<string text="A little red and blue at the HUD's edges, as if\nseen through curved glass."/>
 		<string text="Draw the HUD from the high-res redraws; off\ndraws the game's own pictures."/>
 		<string text="Draw text and titles with high-res fonts; off\ndraws the game's own."/>
 		<string text="Widen the original loading screen, keeping its\nstock sweep and glow trails."/>

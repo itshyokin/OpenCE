@@ -63,6 +63,7 @@ void echo_armor_preview_move(real turn, real closer, real up);
 /* with it, a picture of one of a row's pieces */
 void echo_armor_picture(short row, short choice, boolean focused, rectangle2d const *bounds);
 /* (render_frame) */
+boolean echo_armor_preview_ground(rectangle2d *bounds);
 void echo_armor_preview_draw(void);
 
 #endif

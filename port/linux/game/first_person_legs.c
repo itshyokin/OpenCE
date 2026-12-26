@@ -25,6 +25,7 @@ keep their place and size at any field of view.
 #include "rasterizer/xbox/rasterizer_xbox.h"
 
 #include "object_mesh.h"
+#include "weapon_schematic.h"
 #include "echo_armor.h"
 
 
@@ -214,6 +215,7 @@ void first_person_legs_reset(
 	first_person_legs_waist_model = NONE;
 	first_person_legs_rim_count = 0;
 	object_mesh_reset();
+	weapon_schematics_reset();
 }
 
 static boolean first_person_legs_waist(

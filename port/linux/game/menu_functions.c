@@ -127,6 +127,10 @@ their handlers open opens.
 /* (internet play's server browser: the platform layer's) */
 #include "../src/p2p.h"
 #include "../src/port_mods.h"
+#include "mods.h"
+#include "../src/mcc_preview_image.h"
+#include "bitmaps/bitmaps.h"
+#include "bitmaps/bitmap_group.h"
 /* (the server browser's master servers, and Server Setup's publisher key) */
 #include "../src/master_list.h"
 #include "../src/player_link.h" /* port: port/linux/src/player_link.c */
@@ -1861,14 +1865,85 @@ static boolean armor_choose(void)
 static void echo_main_update(void)
 {
 	if (echo_armor_available())
-		echo_armor_preview(NONE, 285, 30, 250, 450);
+	{
+		/* (to the right, whatever the screen's shape) */
+		long extra = halo_screen_ui_offset_current_menu();
+
+		echo_armor_preview(NONE, (short)(195 + (320 + extra) * 11 / 20), 26, 250, 450);
+	}
+}
+
+/* the player's own picture for behind the menus, if a mod has one
+(tags/ui/echo_ops/backdrop.png, of any size up to 2048 by 2048), read once */
+static struct bitmap_data *echo_backdrop(void)
+{
+	static unsigned long scans = (unsigned long)-1;
+	static struct bitmap_data *bitmap;
+	enum { WIDTH = 2048, HEIGHT = 1024 };
+	struct mcc_preview_image image;
+	unsigned long size, stamp[2];
+	unsigned char *file = NULL;
+	long index;
+
+	if (scans == port_mods_scans())
+		return bitmap;
+	scans = port_mods_scans();
+	if (bitmap)
+		bitmap_delete(bitmap);
+	bitmap = NULL;
+	index = port_mods_file_find("ui\\echo_ops\\backdrop.png", "ui");
+	if (index < 0 || !port_mods_file_stamp(index, &size, stamp) || size > MCC_PREVIEW_FILE_LIMIT || !(file = malloc(size)))
+		return NULL;
+	if (port_mods_file_read(index, 0, file, size) && mcc_preview_png(file, size, &image))
+	{
+		bitmap = bitmap_2d_new(WIDTH, HEIGHT, 0, 11 /* A8R8G8B8 */);
+		if (bitmap && bitmap->base_address)
+		{
+			uint32_t *out = bitmap->base_address;
+			long x, y, channel;
+
+			for (y = 0; y < HEIGHT; y++)
+			{
+				real v = PIN((y + .5f) * image.height / HEIGHT - .5f, 0.f, image.height - 1.f);
+				long y0 = (long)v, y1 = MIN(y0 + 1, (long)image.height - 1);
+
+				for (x = 0; x < WIDTH; x++)
+				{
+					real u = PIN((x + .5f) * image.width / WIDTH - .5f, 0.f, image.width - 1.f);
+					long x0 = (long)u, x1 = MIN(x0 + 1, (long)image.width - 1);
+					uint32_t a = image.pixels[y0 * image.width + x0], b = image.pixels[y0 * image.width + x1];
+					uint32_t c = image.pixels[y1 * image.width + x0], d = image.pixels[y1 * image.width + x1], word = 0xFF000000;
+
+					for (channel = 0; channel < 24; channel += 8)
+					{
+						real top = (a >> channel & 255) + ((real)(b >> channel & 255) - (a >> channel & 255)) * (u - x0);
+						real bottom = (c >> channel & 255) + ((real)(d >> channel & 255) - (c >> channel & 255)) * (u - x0);
+
+						word |= (uint32_t)(top + (bottom - top) * (v - y0) + .5f) << channel;
+					}
+					*out++ = word;
+				}
+			}
+			bitmap_rebuild(bitmap);
+		}
+		if (bitmap && !bitmap->hardware_format)
+		{
+			bitmap_delete(bitmap);
+			bitmap = NULL;
+		}
+		mcc_preview_image_free(&image);
+	}
+	free(file);
+	return bitmap;
 }
 
 /* the picture behind the menus, over the whole screen, moving slowly
 (render_ui_widgets, before them) */
 void pc_menu_backdrop_draw(void)
 {
-	struct bitmap_data *picture = menu_panel_bitmap("pc\\echo\\backdrop", 0);
+	struct bitmap_data *own = echo_backdrop();
+	struct bitmap_data *picture = own ? own : menu_panel_bitmap("pc\\echo\\backdrop", 0);
+	struct bitmap_data *shade = menu_panel_bitmap("pc\\echo\\menu_shade", 0);
 	long extra = halo_screen_ui_offset_current_menu();
 	real aspect = (640 + 2 * extra) / 480.f, width, height, time = system_milliseconds() * .001f;
 	rectangle2d box, source;
@@ -1876,19 +1951,33 @@ void pc_menu_backdrop_draw(void)
 	if (!picture)
 		return;
 	/* (it is 16 by 9, in a frame of 1024 by 512) */
-	width = .955f;
+	width = own ? .985f : .955f;
 	height = width * (16.f / 9.f) / aspect;
-	if (height > .955f)
+	if (height > (own ? .985f : .955f))
 	{
-		width *= .955f / height;
-		height = .955f;
+		width *= (own ? .985f : .955f) / height;
+		height = own ? .985f : .955f;
 	}
-	source.x0 = (short)(((1.f - width) * (.5f + .5f * (real)sin(time * .045f))) * 1024.f);
-	source.y0 = (short)(((1.f - height) * (.5f + .4f * (real)sin(time * .031f))) * 512.f);
-	source.x1 = (short)(source.x0 + width * 1024.f);
-	source.y1 = (short)(source.y0 + height * 512.f);
+	source.x0 = (short)(((1.f - width) * (.5f + .5f * (real)sin(time * .045f))) * picture->width);
+	source.y0 = (short)(((1.f - height) * (.5f + .4f * (real)sin(time * .031f))) * picture->height);
+	source.x1 = (short)(source.x0 + width * picture->width);
+	source.y1 = (short)(source.y0 + height * picture->height);
 	set_rectangle2d(&box, -extra, 0, (short)(640 + extra), 480);
-	draw_bitmap_in_rect(picture, &box, &source, NULL, 0xFFFFFFFF, NULL, TRUE);
+	draw_bitmap_part(picture, &box, &source, 0xFFFFFFFF);
+	/* (the rows' words are read over any picture) */
+	if (own && shade)
+	{
+		set_rectangle2d(&source, 0, 0, 256, 128);
+		draw_bitmap_part(shade, &box, &source, 0xFFFFFFFF);
+	}
+	/* (the Spartan's shade on the ground) */
+	shade = menu_panel_bitmap("pc\\echo\\hud_shade", 0);
+	if (shade && echo_armor_preview_ground(&box))
+	{
+		set_rectangle2d(&source, 0, 0, 128, 64);
+		draw_bitmap_part(shade, &box, &source, 0xFFFFFFFF);
+		draw_bitmap_part(shade, &box, &source, 0xFFFFFFFF);
+	}
 }
 
 /* "port armor closed": nothing is tried on any more */

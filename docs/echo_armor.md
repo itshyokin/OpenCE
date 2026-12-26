@@ -12,6 +12,16 @@ The Spartan stands still until you move it: the right stick, or a drag with the
 mouse, turns it, and the triggers, or the mouse's wheel, come closer and go back.
 Opening a row shows the part that it is about.
 
+On the main menu it stands with a rifle: `rifle/assault_rifle.gbxmodel`, a model
+on the armor's bones, and `menu.pose`; the SPARTAN screen's is `spartan.pose`.
+Without them it has the stance of `pose.gbxmodel`. A `.pose` file is a loop:
+`EPOS`, the numbers of nodes and frames (16 bits each), frames a second (a
+float), and for each frame every node's forward, left, up and position in the
+model's space, 12 floats.
+
+`mods/<mod>/tags/ui/echo_ops/backdrop.png` is the picture behind the menus, of
+your own; without one they have Echo Ops'.
+
 The sets are MARK VI (Halo 4's, `mjolnir`, which is the default), MARK V, RECRUIT
 (`spartan_iv`), AIR ASSAULT, EVA, ODST and SCOUT; `offered_sets` in
 `echo_armor.c` names them, and other files in the folders are not listed. The

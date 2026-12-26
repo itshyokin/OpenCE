@@ -403,20 +403,23 @@
 		<frame png="ce/shell/bitmaps/game_type_grafix__4.png" width="256" height="128"/>
 		<frame png="ce/shell/bitmaps/game_type_grafix__1.png" width="256" height="128"/>
 	</bitmap>
+	<bitmap name="echo/hud_lines">
+		<frame png="ce/port/echo/hud_lines__0.png" width="512" height="512"/>
+	</bitmap>
+	<bitmap name="echo/hud_helmet">
+		<frame png="ce/port/echo/hud_helmet__0.png" width="512" height="512"/>
+	</bitmap>
 	<bitmap name="echo/hud_shield_back">
-		<frame png="ce/port/echo/hud_shield_back__0.png" width="512" height="64"/>
+		<frame png="ce/port/echo/hud_shield_back__0.png" width="256" height="64"/>
 	</bitmap>
 	<bitmap name="echo/hud_shield_fill">
-		<frame png="ce/port/echo/hud_shield_fill__0.png" width="512" height="64"/>
+		<frame png="ce/port/echo/hud_shield_fill__0.png" width="256" height="64"/>
 	</bitmap>
 	<bitmap name="echo/hud_shield_frame">
-		<frame png="ce/port/echo/hud_shield_frame__0.png" width="512" height="64"/>
+		<frame png="ce/port/echo/hud_shield_frame__0.png" width="256" height="64"/>
 	</bitmap>
-	<bitmap name="echo/hud_plate">
-		<frame png="ce/port/echo/hud_plate__0.png" width="128" height="64"/>
-	</bitmap>
-	<bitmap name="echo/hud_health">
-		<frame png="ce/port/echo/hud_health__0.png" width="512" height="64"/>
+	<bitmap name="echo/hud_health_fill">
+		<frame png="ce/port/echo/hud_health_fill__0.png" width="256" height="64"/>
 	</bitmap>
 	<bitmap name="echo/hud_tracker">
 		<frame png="ce/port/echo/hud_tracker__0.png" width="128" height="128"/>
@@ -427,11 +430,23 @@
 	<bitmap name="echo/hud_plasma">
 		<frame png="ce/port/echo/hud_plasma__0.png" width="32" height="32"/>
 	</bitmap>
-	<bitmap name="echo/hud_visor">
-		<frame png="ce/port/echo/hud_visor__0.png" width="128" height="512"/>
+	<bitmap name="echo/hud_shelf">
+		<frame png="ce/port/echo/hud_shelf__0.png" width="64" height="32"/>
 	</bitmap>
-	<bitmap name="echo/hud_visor_right">
-		<frame png="ce/port/echo/hud_visor_right__0.png" width="128" height="512"/>
+	<bitmap name="echo/hud_digits">
+		<frame png="ce/port/echo/hud_digits__0.png" width="256" height="32"/>
+	</bitmap>
+	<bitmap name="echo/hud_blip">
+		<frame png="ce/port/echo/hud_blip__0.png" width="16" height="16"/>
+	</bitmap>
+	<bitmap name="echo/hud_text">
+		<frame png="ce/port/echo/hud_text__0.png" width="256" height="16"/>
+	</bitmap>
+	<bitmap name="echo/hud_shade">
+		<frame png="ce/port/echo/hud_shade__0.png" width="128" height="64"/>
+	</bitmap>
+	<bitmap name="echo/menu_shade">
+		<frame png="ce/port/echo/menu_shade__0.png" width="256" height="128"/>
 	</bitmap>
 	<bitmap name="echo/backdrop">
 		<frame png="ce/port/backdrop__0.png" width="1024" height="512"/>

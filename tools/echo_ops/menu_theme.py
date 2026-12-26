@@ -224,122 +224,6 @@ def backdrop(width=2048, height=1152):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
-def hud(save):
-    """the HUD's shapes, white, for echo_hud.c to color"""
-    s, over = 4, 2
-    k = s * over
-    w, h, middle = 512, 64, 192
-
-    def sag(x, reach):
-        return 6 + reach * ((x - middle) / 192.) ** 2
-
-    def ribbon(left, right, top, thick, reach, slant=5):
-        up = [(x, top + sag(x, reach)) for x in np.linspace(left, right, 97)]
-        down = [(x, top + thick + sag(x, reach)) for x in np.linspace(right - slant, left + slant, 97)]
-        return [(x * k, y * k) for x, y in up + down]
-
-    def canvas(width, height):
-        big = Image.new("L", (width * k, height * k))
-        return big, ImageDraw.Draw(big)
-
-    def done(big, name, extra=None):
-        alpha = big.resize((big.width // over, big.height // over), Image.LANCZOS)
-        a = np.full((alpha.height, alpha.width, 4), 255, np.uint8)
-        a[..., 3] = np.asarray(alpha)
-        if extra is not None:
-            a[..., :3] = extra
-        save(PORT / f"echo/{name}__0.png", Image.fromarray(a))
-
-    shield = ribbon(middle - 173, middle + 173, 2, 10, 17)
-    big, draw = canvas(w, h)
-    draw.polygon(shield, fill=120)
-    done(big, "hud_shield_back", (8, 18, 26))
-    big, draw = canvas(w, h)
-    draw.polygon(ribbon(middle - 170, middle + 170, 4, 6, 17, 3), fill=255)
-    done(big, "hud_shield_fill")
-    big, draw = canvas(w, h)
-    draw.line(shield + shield[:1], fill=235, width=int(1.1 * k), joint="curve")
-    for side in (-1, 1):
-        x = middle + side * 178
-        y = 2 + sag(x, 17)
-        draw.polygon([(x * k, y * k), ((x + side * 8) * k, (y + 2) * k), ((x + side * 3) * k, (y + 11) * k), ((x - side * 5) * k, (y + 10) * k)], fill=235)
-    draw.polygon([((middle - 7) * k, 3 * k), ((middle + 7) * k, 3 * k), (middle * k, 6.5 * k)], fill=255)
-    done(big, "hud_shield_frame")
-    big, draw = canvas(w, h)
-    step = 156 / 8
-    for i in range(8):
-        left = middle - 78 + i * step
-        draw.polygon(ribbon(left + 1.5, left + step - .5, 16, 3.6, 17, 1.2), fill=255)
-    done(big, "hud_health")
-
-    big, draw = canvas(128, 128)
-    c = 64
-    ring = lambda r, value, width: draw.ellipse([(c - r) * k, (c - r) * k, (c + r) * k, (c + r) * k], outline=value, width=int(width * k))
-    ring(49, 255, 1.9)
-    ring(25, 130, 1.4)
-    ring(61, 170, 1.6)
-    for i in range(48):
-        t = i * np.pi / 24
-        inner = 54.5 if i % 4 else 52
-        draw.line([((c + inner * np.sin(t)) * k, (c - inner * np.cos(t)) * k), ((c + 57 * np.sin(t)) * k, (c - 57 * np.cos(t)) * k)], fill=190 if i % 4 else 255, width=int((1.2 if i % 4 else 1.8) * k))
-    for side in (-1, 1):
-        draw.line([(c * k, c * k), ((c + side * 33) * k, (c - 36) * k)], fill=120, width=int(1.3 * k))
-    draw.polygon([(c * k, (c - 4) * k), ((c + 3) * k, (c + 3) * k), ((c - 3) * k, (c + 3) * k)], fill=255)
-    draw.polygon([(c * k, (c - 53) * k), ((c + 4) * k, (c - 61) * k), ((c - 4) * k, (c - 61) * k)], fill=255)
-    lines = np.asarray(big.resize((128 * s, 128 * s), Image.LANCZOS)).astype(np.float32) / 255
-    yy, xx = np.mgrid[0:128 * s, 0:128 * s].astype(np.float32) / s - c
-    r = np.hypot(xx, yy)
-    plate = np.clip(49.5 - r, 0, 1) * (.46 + .14 * (r / 49) ** 2)
-    cone = np.clip(49 - r, 0, 1) * np.clip((np.arctan2(-yy, np.abs(xx) + 1e-3) - .83) * 9, 0, 1) * .16 * (1 - r / 60)
-    alpha = lines * .85 + (1 - lines * .85) * np.maximum(plate, cone)
-    a = np.zeros((128 * s, 128 * s, 4), np.uint8)
-    blend = np.clip(lines * 1.4 + cone * 3, 0, 1)[..., None]
-    a[..., :3] = (np.array((8, 18, 26)) * (1 - blend) + np.array((191, 230, 247)) * blend).astype(np.uint8)
-    a[..., 3] = np.clip(alpha * 255, 0, 255).astype(np.uint8)
-    save(PORT / "echo/hud_tracker__0.png", Image.fromarray(a))
-
-    big, draw = canvas(32, 32)
-    draw.rounded_rectangle([8 * k, 10 * k, 24 * k, 29 * k], 6 * k, fill=255)
-    for y in (15.5, 21, 26):
-        draw.line([(8 * k, y * k), (24 * k, y * k)], fill=0, width=int(1.1 * k))
-    draw.line([(16 * k, 11 * k), (16 * k, 29 * k)], fill=0, width=int(1.1 * k))
-    draw.rectangle([13 * k, 5 * k, 19 * k, 10 * k], fill=255)
-    draw.line([(18 * k, 5 * k), (25 * k, 7 * k), (26 * k, 14 * k)], fill=255, width=int(2 * k), joint="curve")
-    done(big, "hud_frag")
-    big, draw = canvas(32, 32)
-    draw.ellipse([5 * k, 5 * k, 27 * k, 27 * k], fill=255)
-    draw.ellipse([8 * k, 8 * k, 24 * k, 24 * k], fill=0)
-    draw.ellipse([11 * k, 11 * k, 21 * k, 21 * k], fill=255)
-    for i in range(3):
-        t = i * 2 * np.pi / 3 + np.pi / 6
-        draw.line([((16 + 7 * np.cos(t)) * k, (16 + 7 * np.sin(t)) * k), ((16 + 15 * np.cos(t)) * k, (16 + 15 * np.sin(t)) * k)], fill=255, width=int(3.4 * k))
-    done(big, "hud_plasma")
-
-    yy, xx = np.mgrid[0:64, 0:128].astype(np.float32)
-    a = np.zeros((64, 128, 4), np.uint8)
-    fade = np.clip(xx / 80, 0, 1) * np.clip(yy / 26, 0, 1)
-    a[..., 3] = (fade * fade * (3 - 2 * fade) * 105).astype(np.uint8)
-    a[..., :3] = (6, 14, 20)
-    save(PORT / "echo/hud_plate__0.png", Image.fromarray(a))
-
-    big, draw = canvas(128, 512)
-    edge = [(96, 6), (52, 22), (28, 60), (20, 130), (15, 256), (20, 382), (28, 452), (52, 490), (96, 506)]
-    smooth = []
-    for (x0, y0), (x1, y1) in zip(edge, edge[1:]):
-        smooth += [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t) for t in np.linspace(0, 1, 12, endpoint=False)]
-    smooth = np.array(smooth + [edge[-1]])
-    kernel = np.ones(13) / 13
-    pad = np.pad(smooth, ((6, 6), (0, 0)), mode="edge")
-    smooth = np.stack([np.convolve(pad[:, i], kernel, "valid") for i in (0, 1)], 1)
-    draw.line([(x * k, y * k) for x, y in smooth], fill=200, width=int(1.1 * k), joint="curve")
-    draw.line([((x + 5) * k, y * k) for x, y in smooth if 120 < y < 392], fill=90, width=int(.8 * k))
-    for y in range(190, 330, 12):
-        x = np.interp(y, smooth[:, 1], smooth[:, 0]) + 5
-        draw.line([(x * k, y * k), ((x + (6 if (y - 190) % 36 else 11)) * k, y * k)], fill=130, width=int(.8 * k))
-    done(big, "hud_visor")
-    done(big.transpose(Image.FLIP_LEFT_RIGHT), "hud_visor_right")
-
-
 def main():
     done = set()
 
@@ -402,7 +286,14 @@ def main():
         draw.rectangle([46 * s, 103 * s, end, 104.6 * s], fill=AMBER + (255,))
         draw.rectangle([46 * s, 108 * s, 46 * s + (end - 46 * s) * .55, 108.8 * s], fill=STEEL + (200,))
         save(path, shadowed(picture, 5 * s, .6))
-    hud(save)
+    # over a picture of the player's own: dark behind the rows and at the edges
+    y, x = np.mgrid[0:128, 0:256].astype(np.float32) / np.array((128, 256))[:, None, None]
+    dark = np.clip(1 - x / .55, 0, 1) ** 1.3 * .66
+    edge = np.clip(np.hypot((x - .5) * 1.1, (y - .46) * 1.2) - .42, 0, 1) ** 1.2 * 1.1
+    shade = np.zeros((128, 256, 4), np.uint8)
+    shade[..., :3] = (5, 10, 16)
+    shade[..., 3] = np.clip((1 - (1 - dark) * (1 - np.clip(edge, 0, .8))) * 255, 0, 235).astype(np.uint8)
+    save(PORT / "echo/menu_shade__0.png", Image.fromarray(shade))
     save(PORT / "backdrop__0.png", backdrop().convert("RGBA"))
 
     for path in sorted(CE.rglob("*.png")):
