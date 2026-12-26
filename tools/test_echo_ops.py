@@ -114,6 +114,9 @@ def test_vehicles_drive_through_the_dead():
 
 def test_what_is_under_way_is_forgotten_with_a_saved_game():
     state = (ROOT / "source/saved games/game_state.c").read_text(encoding="utf-8")
+    # (a level that starts again loads no state: the clock going back tells)
+    for name in ("ragdoll", "flood"):
+        assert "game_time_get() < last_time" in (ROOT / f"port/linux/game/{name}.c").read_text(encoding="utf-8")
     assert "flood_forget," in state and "crates_forget();" in (ROOT / "port/linux/game/ragdoll.c").read_text(encoding="utf-8")
 
 

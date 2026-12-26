@@ -1071,9 +1071,15 @@ void ragdolls_dispose(void)
 
 void ragdolls_update(void)
 {
+	static long last_time;
 	boolean any = FALSE;
 	short index;
 
+	/* (a level that starts again reads no saved game: its objects have the
+	same places in the tables, and its bodies would be the last try's) */
+	if (rigid_world_there() && game_time_get() < last_time)
+		ragdolls_forget();
+	last_time = game_time_get();
 	if (!config_boolean("game.ragdolls") && !config_boolean("game.crates"))
 	{
 		if (rigid_world_there())

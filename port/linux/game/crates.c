@@ -77,6 +77,8 @@ struct crate
 	short falls;
 	/* the object in its first node */
 	real_matrix4x3 local;
+	/* where it was left */
+	real_point3d placed;
 	real_point3d inside;
 	real size;
 };
@@ -151,6 +153,7 @@ static void crate_new(long object_index)
 	crate->object_index = object_index;
 	crate->definition_index = object->definition_index;
 	crate->inside = object->object.bounding_sphere_center;
+	crate->placed = object->object.position;
 	crate->size = rigid_body_mass(crate->body) / DENSITY;
 	scale_vector3d(&object->object.translational_velocity, TICKS_PER_SECOND, &velocity);
 	scale_vector3d(&object->object.angular_velocity, TICKS_PER_SECOND, &spin);
@@ -357,7 +360,9 @@ boolean crates_update(void)
 	{
 		struct object_datum *object = object_try_and_get(crates[index].object_index);
 
-		if (!object || object->definition_index != crates[index].definition_index)
+		/* (one that a script or a saved game has moved is made again there) */
+		if (!object || object->definition_index != crates[index].definition_index ||
+			distance_squared3d(&object->object.position, &crates[index].placed) > .0001f)
 			crate_free(index);
 	}
 	if (game_time_get() % LOOK_INTERVAL == 0)
@@ -404,6 +409,7 @@ void crates_moved(void)
 			dot_product3d(&matrix.up, &object->object.up) < .999999f)
 		{
 			object_set_position(crate->object_index, &matrix.position, &matrix.forward, &matrix.up);
+			crate->placed = object->object.position;
 			crate_wake_items(crate);
 		}
 		rigid_body_velocity(crate->body, &velocity.i, &spin.i);

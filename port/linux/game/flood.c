@@ -672,8 +672,13 @@ void flood_body_hit(long object_index, struct damage_data const *damage, real am
 
 void flood_update(void)
 {
+	static long last_time;
 	short index;
 
+	/* (a level that starts again reads no saved game) */
+	if (game_time_get() < last_time)
+		flood_forget();
+	last_time = game_time_get();
 	if (claim_count && !allowed())
 		claim_count = 0;
 	for (index = claim_count - 1; index >= 0; index--)
