@@ -12,24 +12,26 @@ static char const *const remap_names[] = {"south","east","west","north","rb","lb
     "dpad_up","dpad_down","dpad_left","dpad_right","back"};
 
 /* MCC's layouts for Halo: Combat Evolved: jump, grenade type, use and reload,
- * weapon, melee, flashlight, grenade, fire, crouch, zoom */
-static struct { char const *name; unsigned char buttons[CONTROLLER_REMAP_GAME_ACTIONS]; } const remap_presets[] =
+ * weapon, melee, flashlight, grenade, fire, crouch, zoom; and the button that
+ * equipment and armor abilities have in the later games, which sprints (UNBOUND:
+ * the layout has none to spare) */
+static struct { char const *name; unsigned char buttons[CONTROLLER_REMAP_GAME_ACTIONS]; unsigned char ability; } const remap_presets[] =
 {
-    {"universal_recon", {0,11,4,3,1,8,6,7,14,15}},
-    {"universal_reclaimer", {0,11,2,3,4,8,6,7,1,15}},
-    {"universal_zoom_and_shoot", {0,11,2,3,15,5,4,7,1,6}},
-    {"universal_bump_and_jump", {5,11,1,3,4,8,6,7,14,15}},
-    {"universal_green_thumbs", {0,11,2,3,15,5,6,7,1,4}},
-    {"mcc_default", {0,1,2,3,4,5,6,7,14,15}},
-    {"mcc_bumper_jumper", {5,0,1,3,4,2,6,7,14,15}},
-    {"mcc_boxer", {0,4,2,3,6,5,1,7,14,15}},
-    {"mcc_green_thumbs", {0,1,2,3,15,5,6,7,14,4}},
-    {"mcc_recon", {0,2,4,3,1,5,6,7,14,15}},
-    {"mcc_hero", {0,5,4,3,1,2,6,7,14,15}}
+    {"universal_recon", {0,11,4,3,1,8,6,7,14,15}, 2},
+    {"universal_reclaimer", {0,11,2,3,4,8,6,7,1,15}, 5},
+    {"universal_zoom_and_shoot", {0,11,2,3,15,5,4,7,1,6}, 14},
+    {"universal_bump_and_jump", {5,0,1,3,4,8,6,7,14,15}, 2},
+    {"universal_green_thumbs", {0,11,2,3,15,5,6,7,1,4}, 14},
+    {"mcc_default", {0,1,2,3,4,5,6,7,14,15}, CONTROLLER_REMAP_UNBOUND},
+    {"mcc_bumper_jumper", {5,0,1,3,4,8,6,7,14,15}, 2},
+    {"mcc_boxer", {0,4,2,3,6,5,1,7,14,15}, CONTROLLER_REMAP_UNBOUND},
+    {"mcc_green_thumbs", {0,1,2,3,15,5,6,7,14,4}, CONTROLLER_REMAP_UNBOUND},
+    {"mcc_recon", {0,2,4,3,1,5,6,7,14,15}, CONTROLLER_REMAP_UNBOUND},
+    {"mcc_hero", {0,5,4,3,1,2,6,7,14,15}, CONTROLLER_REMAP_UNBOUND}
 };
 
 /* input.controller_layout's buttons: 0 for "classic", the profile's */
-static int controller_remap_preset(unsigned char *buttons)
+static int controller_remap_preset(unsigned char *buttons, unsigned char *ability)
 {
     char const *name = config_string("input.controller_layout");
     int i;
@@ -39,6 +41,7 @@ static int controller_remap_preset(unsigned char *buttons)
         controller_remap_defaults(buttons);
         memcpy(buttons, remap_presets[i].buttons, CONTROLLER_REMAP_GAME_ACTIONS);
         controller_remap_complete(buttons);
+        *ability = remap_presets[i].ability;
         return 1;
     }
     return 0;
@@ -144,6 +147,8 @@ void controller_remap_format(unsigned char const *buttons, char *text, unsigned 
     }
 }
 
+static unsigned char remap_abilities[4];
+
 int controller_remap_read(short port, unsigned char *buttons)
 {
     static unsigned long read_at = (unsigned long)-1;
@@ -156,6 +161,7 @@ int controller_remap_read(short port, unsigned char *buttons)
         for (i = 0; i < 4; i++)
         {
             char const *text = config_string(controller_remap_setting((short)i));
+            remap_abilities[i] = CONTROLLER_REMAP_UNBOUND;
             valid[i] = controller_remap_parse(text, layouts[i]);
             if (valid[i] && i && strncmp(text, "v2:", 3) && strncmp(text, "v3:", 3))
             {
@@ -164,7 +170,7 @@ int controller_remap_read(short port, unsigned char *buttons)
                 controller_remap_complete(layouts[i]);
             }
             /* (a player's own layout comes before the one chosen for all) */
-            if (!valid[i]) valid[i] = controller_remap_preset(layouts[i]);
+            if (!valid[i]) valid[i] = controller_remap_preset(layouts[i], &remap_abilities[i]);
         }
         read_at = config_changes();
     }
@@ -172,16 +178,28 @@ int controller_remap_read(short port, unsigned char *buttons)
     return valid[port];
 }
 
-/* whether a layout's sprint button is held (port/linux/game/sprint.c): the left
- * stick's, where the layout crouches with another and leaves it free */
-int controller_remap_sprint_held(short port)
+/* the button that a layout sprints with (port/linux/game/sprint.c): MCC's for
+ * armor abilities, else the left stick's, where it is free; UNBOUND: none */
+static int controller_remap_sprint_button(short port)
 {
     unsigned char buttons[CONTROLLER_REMAP_ACTIONS];
     int i;
-    if (!controller_remap_read(port, buttons)) return 0;
+    if (!controller_remap_read(port, buttons)) return CONTROLLER_REMAP_UNBOUND;
+    if (remap_abilities[port] != CONTROLLER_REMAP_UNBOUND) return remap_abilities[port];
     for (i = 0; i < PAD_CAMERA_FASTER; i++)
-        if (buttons[i] == 14) return 0;
-    return controller_remap_button_held(port, 14);
+        if (buttons[i] == 14) return CONTROLLER_REMAP_UNBOUND;
+    return 14;
+}
+
+int controller_remap_sprint_bound(short port)
+{
+    return controller_remap_sprint_button(port) != CONTROLLER_REMAP_UNBOUND;
+}
+
+int controller_remap_sprint_held(short port)
+{
+    int button = controller_remap_sprint_button(port);
+    return button != CONTROLLER_REMAP_UNBOUND && controller_remap_button_held(port, button);
 }
 
 void controller_remap_assign(unsigned char *buttons, int action, int button)

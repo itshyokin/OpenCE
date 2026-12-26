@@ -120,6 +120,7 @@ symbols in this file:
 #include "text/text_group.h"
 #include "units/unit_definitions.h"
 #include "units/units.h"
+#include "echo_hud.h" /* port: port/linux/game/echo_hud.c */
 
 /* ---------- constants */
 
@@ -1563,6 +1564,13 @@ void hud_draw_screen(
 
 	halo_mod_hud_draw(FALSE); /* port: subsequent draws use their own textures */
 	rasterizer_hud_end();
+	/* port: Echo Ops' own HUD (port/linux/game/echo_hud.c) */
+	if (player_index != NONE && hud_scripted_globals->show_hud && echo_hud_active() && !cinematic_in_progress() &&
+		perspective != _director_perspective_neutral && perspective != _director_perspective_scripted &&
+		player_get(player_index)->unit_index != NONE)
+	{
+		echo_hud_draw(player_get(player_index));
+	}
 	if (temporary_hud)
 	{
 		temporary_hud_draw();

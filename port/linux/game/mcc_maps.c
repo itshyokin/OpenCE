@@ -679,7 +679,9 @@ void mcc_map_browser_open(struct mcc_map_browser *browser, boolean campaign)
 	/* At the top, folder rows (a Workshop collection's, or a package's: an item in no collection is its own
 	folder) precede loose maps. In a folder, its maps. The catalog already sorts package/map identities
 	case-insensitively and admits only one package depth. */
-	if (!browser->package[0])
+	/* (Echo Ops lists its own maps and loose ones, and no packages) */
+	browser->package[0] = 0;
+	if (FALSE)
 	{
 		/* the collections the player has an item of, in the table's order, come first */
 		short group;
@@ -703,6 +705,10 @@ void mcc_map_browser_open(struct mcc_map_browser *browser, boolean campaign)
 			if (mcc_menu_catalog.maps[index].campaign != campaign)
 				continue;
 			mcc_map_package(index, package);
+			if (!csstrcasecmp(package, "_echo_ops"))
+				package[0] = 0;
+			else if (package[0])
+				continue;
 			if (browser->package[0])
 			{
 				if (pass || (browser->collection ? !mcc_map_in_collection(index, browser->group) :

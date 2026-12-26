@@ -867,7 +867,8 @@ static void render_object_list(
 
 					render_model(
 						/* port: the armor that a local player wears (echo_armor.c) */
-						echo_armor_model(object_index, definition->object.model.index),
+						legs ? echo_armor_own_body(echo_armor_model(object_index, definition->object.model.index)) :
+							echo_armor_model(object_index, definition->object.model.index),
 						level_of_detail_pixels,
 						echo_armor_nodes(object_index, definition->object.model.index, node_matrices),
 						object->object.region_permutations,

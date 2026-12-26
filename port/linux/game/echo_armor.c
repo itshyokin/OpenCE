@@ -55,17 +55,16 @@ int config_write(const char *name, const char *value);
 long halo_screen_width(void);
 long halo_screen_ui_offset_current(void);
 void platform_log(const char *format, ...);
+void rasterizer_window_clear_depth(void);
 
 /* ---------- constants */
 
 #define SHADER_GROUP_TAG 'soso'
 #define ARMOR_FOLDER "characters\\echo_ops\\armor\\"
 #define UNDERSUIT "undersuit\\techsuit"
-#define DEFAULT_SET "chief"
-#define DEFAULT_SET_SHOWN "MARK VI"
+#define DEFAULT_SET "mjolnir"
 /* a woman's pieces are in a folder of their own; the helmets are for all */
 #define FEMALE_FOLDER "female\\"
-#define FEMALE_DEFAULT_SET "mjolnir" /* (her Mark VI) */
 #define BODY_SETTING "armor.body"
 /* the Chief's helmet in his hand, at the campaign's end */
 #define HELMET_PROP "scenery\\cyborg_helmet\\cyborg_helmet"
@@ -92,7 +91,9 @@ enum
 	NUMBER_OF_PICTURES = 20,
 	PICTURES_MADE_PER_FRAME = 2,
 	/* the shaders, the body, the hands and the pictures' */
-	NUMBER_OF_ARMOR_TAGS = MAXIMUM_ARMOR_SHADERS + 2 + NUMBER_OF_PICTURES,
+	NUMBER_OF_ARMOR_TAGS = MAXIMUM_ARMOR_SHADERS + 3 + NUMBER_OF_PICTURES,
+	/* (after the shaders) */
+	OWN_BODY_TAG = MAXIMUM_ARMOR_SHADERS + 2 + NUMBER_OF_PICTURES,
 	/* (those that a model is drawn with: the lights' is off) */
 	NUMBER_OF_COLORS = 4,
 	_color_lights = 3,
@@ -116,14 +117,25 @@ enum
 	NUMBER_OF_CAMPAIGN_NODES = 19
 };
 
+/* the sets that the menu offers, in its order, by their files' names (the
+Chief's own, "chief", is to be unlocked one day) */
+static struct
+{
+	char const *name, *shown;
+} const offered_sets[] =
+{
+	{ DEFAULT_SET, "MARK VI" }, { "mark_v", "MARK V" }, { "spartan_iv", "RECRUIT" }, { "air_assault", "AIR ASSAULT" },
+	{ "eva", "EVA" }, { "odst", "ODST" }, { "scout", "SCOUT" }
+};
+
 static char const *const slot_names[NUMBER_OF_SLOTS] =
 {
 	"helmet", "shoulder_left", "shoulder_right", "chest", "arms", "legs"
 };
 static char const *const slot_settings[NUMBER_OF_SLOTS] =
 {
-	/* (the arms and legs are the default's, for now) */
-	"armor.helmet", "armor.shoulder_left", "armor.shoulder_right", "armor.chest", NULL, NULL
+	/* (the legs are the default's, for now) */
+	"armor.helmet", "armor.shoulder_left", "armor.shoulder_right", "armor.chest", "armor.arms", NULL
 };
 static char const *const color_settings[NUMBER_OF_COLOR_CHOICES] =
 {
@@ -131,7 +143,7 @@ static char const *const color_settings[NUMBER_OF_COLOR_CHOICES] =
 };
 static char const *const row_labels[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
-	"BODY", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "PRIMARY COLOR", "SECONDARY COLOR",
+	"BODY", "HELMET", "LEFT SHOULDER", "RIGHT SHOULDER", "CHEST", "FOREARMS", "PRIMARY COLOR", "SECONDARY COLOR",
 	"VISOR COLOR", "TECHSUIT COLOR"
 };
 
@@ -250,7 +262,7 @@ static struct
 	struct armor_shader shaders[MAXIMUM_ARMOR_SHADERS];
 	char shader_names[MAXIMUM_ARMOR_SHADERS][128];
 	short shader_count;
-	struct model body_tag, hands_tag, picture_tags[NUMBER_OF_PICTURES];
+	struct model body_tag, hands_tag, own_body_tag, picture_tags[NUMBER_OF_PICTURES];
 	/* a piece's model of its own each, and the nodes that they share */
 	struct
 	{
@@ -268,6 +280,8 @@ static struct
 	real_matrix4x3 poses[NUMBER_OF_POSES][NUMBER_OF_ARMOR_NODES];
 	short poses_next;
 	struct model *body, *hands;
+	/* what a player sees of its own body: the suit, the chest and the legs */
+	struct model *own_body;
 	struct model *old[NUMBER_OF_OLD_MODELS];
 	short old_next;
 	boolean stale; /* chosen again since they were made */
@@ -288,6 +302,9 @@ static struct
 		real height_seen, extent;
 		unsigned long time;
 		real turn;
+		/* the player's own, over the row's */
+		real turned, closer, raised;
+		short row_seen;
 	} preview;
 	/* the pictures that the menu wants drawn in this frame */
 	struct
@@ -302,12 +319,25 @@ static struct
 
 /* ---------- the pieces that there are */
 
+static short offered_order(
+	char const *name)
+{
+	short index;
+
+	for (index = 0; index < NUMBEROF(offered_sets); index++)
+	{
+		if (!csstrcasecmp(offered_sets[index].name, name))
+			return index;
+	}
+	return NONE;
+}
+
 static struct armor_set *set_named(
 	char const *name,
 	boolean add)
 {
 	struct armor_set *set;
-	short index;
+	short index, order;
 
 	for (index = 0; index < armor.set_count; index++)
 	{
@@ -316,12 +346,11 @@ static struct armor_set *set_named(
 	}
 	if (!add || armor.set_count == MAXIMUM_SETS || strlen(name) >= MAXIMUM_SET_NAME)
 		return NULL;
-	/* (in their names' order, the default first) */
-	for (index = armor.set_count; index > 0 && strcmp(armor.sets[index - 1].name, DEFAULT_SET) &&
-		(!strcmp(name, DEFAULT_SET) || strcmp(armor.sets[index - 1].name, name) > 0); index--)
-	{
+	order = offered_order(name);
+	if (order == NONE)
+		return NULL;
+	for (index = armor.set_count; index > 0 && offered_order(armor.sets[index - 1].name) > order; index--)
 		armor.sets[index] = armor.sets[index - 1];
-	}
 	set = &armor.sets[index];
 	memset(set, 0xFF, sizeof(*set)); /* (every file NONE) */
 	strcpy(set->name, name);
@@ -430,7 +459,7 @@ static long set_piece(
 static short slot_row(
 	short slot)
 {
-	return slot <= _slot_chest ? (short)(_echo_armor_row_helmet + slot) : NONE;
+	return slot <= _slot_arms ? (short)(_echo_armor_row_helmet + slot) : NONE;
 }
 
 /* the sets that have a piece for the slot, in their order */
@@ -460,9 +489,6 @@ static struct armor_set *slot_set(
 	if (!set)
 		set = set_named(slot_settings[slot] ? config_string(slot_settings[slot]) : DEFAULT_SET, FALSE);
 
-	if (set && set_piece(set, slot) != NONE)
-		return set;
-	set = body_chosen() == _body_female ? set_named(FEMALE_DEFAULT_SET, FALSE) : NULL;
 	if (set && set_piece(set, slot) != NONE)
 		return set;
 	for (index = 0; index < armor.set_count; index++)
@@ -522,19 +548,6 @@ static void colors_read(
 		colors[index].green = (rgb >> 8 & 255) / 255.f;
 		colors[index].blue = (rgb & 255) / 255.f;
 	}
-	/* (the default's own pieces are worn and scratched greens of their own
-	with the color that they came in: beside another set's they are painted
-	too, by one that is as good as it) */
-	for (index = 0; index < NUMBER_OF_SLOTS && colors[0].blue < 1.f; index++)
-	{
-		struct armor_set const *set = slot_set(index);
-
-		if (set && strcmp(set->name, DEFAULT_SET))
-		{
-			colors[0].blue += 1.f / 255.f;
-			break;
-		}
-	}
 	memcpy(armor.colors, colors, sizeof(armor.colors));
 	echo_material_suit_color(&colors[_color_techsuit].red);
 }
@@ -548,14 +561,8 @@ static long shader_tag(
 	struct armor_shader *shader;
 	short index;
 
-	if (!strcmp(name, CHIEF_SUIT_SHADER))
-	{
-		struct armor_set const *chest = slot_set(_slot_chest);
-
-		if (chest && strcmp(chest->name, DEFAULT_SET) &&
-			port_mods_file_find(PAINTED_SUIT_SHADER ".material.toml", "") >= 0)
-			name = PAINTED_SUIT_SHADER;
-	}
+	if (!strcmp(name, CHIEF_SUIT_SHADER) && port_mods_file_find(PAINTED_SUIT_SHADER ".material.toml", "") >= 0)
+		name = PAINTED_SUIT_SHADER;
 	for (index = 0; index < armor.shader_count; index++)
 	{
 		if (!strcmp(armor.shader_names[index], name))
@@ -595,7 +602,8 @@ static void models_make(
 
 		if (set)
 			body[body_count++] = set_piece(set, slot);
-		if (set && hands_count && set->hands[slot] != NONE)
+		/* (a shoulder's would stand before the eye) */
+		if (set && slot == _slot_arms && hands_count && set->hands[slot] != NONE)
 			hands[hands_count++] = set->hands[slot];
 	}
 	/* (every shader has a tag of its own from its first use on) */
@@ -610,6 +618,22 @@ static void models_make(
 	model_retire(armor.body);
 	armor.body = made;
 	armor.body_tag = *made;
+	{
+		long own[3], own_count = 0;
+
+		own[own_count++] = body[0];
+		if (slot_set(_slot_chest))
+			own[own_count++] = set_piece(slot_set(_slot_chest), _slot_chest);
+		if (slot_set(_slot_legs))
+			own[own_count++] = set_piece(slot_set(_slot_legs), _slot_legs);
+		made = mod_models_assemble(base, own, own_count, shader_tag, &reason);
+		if (made)
+		{
+			model_retire(armor.own_body);
+			armor.own_body = made;
+			armor.own_body_tag = *made;
+		}
+	}
 	/* (the hands are the map's own, by their nodes, once they are seen) */
 	if (hands_count && armor.base_hands != NONE)
 	{
@@ -673,7 +697,7 @@ void echo_armor_tags_loaded(
 	struct armor_shader const *template_shader = NULL;
 	long index;
 
-	armor.body = armor.hands = armor.skeleton = NULL;
+	armor.body = armor.own_body = armor.hands = armor.skeleton = NULL;
 	memset(armor.old, 0, sizeof(armor.old));
 	memset(armor.pictures, 0, sizeof(armor.pictures));
 	armor.table = NULL;
@@ -753,6 +777,8 @@ void echo_armor_tags_loaded(
 	memset(&armor.hands_tag, 0, sizeof(armor.hands_tag));
 	tag_set(armor.first_tag + MAXIMUM_ARMOR_SHADERS, MODELS_GROUP_TAG, "echo_ops\\armor", &armor.body_tag);
 	tag_set(armor.first_tag + MAXIMUM_ARMOR_SHADERS + 1, MODELS_GROUP_TAG, "echo_ops\\armor hands", &armor.hands_tag);
+	memset(&armor.own_body_tag, 0, sizeof(armor.own_body_tag));
+	tag_set(armor.first_tag + OWN_BODY_TAG, MODELS_GROUP_TAG, "echo_ops\\armor own body", &armor.own_body_tag);
 	memset(armor.picture_tags, 0, sizeof(armor.picture_tags));
 	for (index = 0; index < NUMBER_OF_PICTURES; index++)
 	{
@@ -779,7 +805,7 @@ void echo_armor_tags_unloaded(
 		free(armor.table);
 	}
 	armor.table = armor.original = NULL;
-	armor.body = armor.hands = armor.skeleton = NULL;
+	armor.body = armor.own_body = armor.hands = armor.skeleton = NULL;
 	memset(armor.old, 0, sizeof(armor.old));
 	memset(armor.pictures, 0, sizeof(armor.pictures));
 	armor.base_model = armor.campaign_model = armor.helmet_model = NONE;
@@ -832,6 +858,14 @@ long echo_armor_model(
 	else if ((model_index != armor.base_model && model_index != armor.campaign_model) || !worn(object_index))
 		return model_index;
 	return armor.table[armor.first_tag + MAXIMUM_ARMOR_SHADERS].tag_index;
+}
+
+/* (for the player that it is, in first person: first_person_legs.c) */
+long echo_armor_own_body(
+	long armor_model_index)
+{
+	return armor.own_body && armor_model_index == armor.table[armor.first_tag + MAXIMUM_ARMOR_SHADERS].tag_index ?
+		armor.table[armor.first_tag + OWN_BODY_TAG].tag_index : armor_model_index;
 }
 
 /* a place in a node's space (forward, left, up and position) in the world's */
@@ -978,30 +1012,10 @@ boolean echo_armor_available(
 	return armor.table && armor.body && armor.set_count;
 }
 
-/* "air_assault": AIR ASSAULT */
-static void name_shown(
-	char const *name,
-	char *text,
-	long size)
-{
-	long index;
-
-	if (!strcmp(name, DEFAULT_SET))
-		name = DEFAULT_SET_SHOWN;
-	for (index = 0; index < size - 1 && name[index]; index++)
-	{
-		char character = name[index];
-
-		text[index] = character == '_' ? ' ' :
-			character >= 'a' && character <= 'z' ? (char)(character - 'a' + 'A') : character;
-	}
-	text[index] = 0;
-}
-
 static short row_slot(
 	short row)
 {
-	return row >= _echo_armor_row_helmet && row <= _echo_armor_row_chest ? (short)(row - _echo_armor_row_helmet) : NONE;
+	return row >= _echo_armor_row_helmet && row <= _echo_armor_row_arms ? (short)(row - _echo_armor_row_helmet) : NONE;
 }
 
 static short row_color(
@@ -1036,11 +1050,9 @@ void echo_armor_choice_text(
 	short slot = row_slot(row);
 	struct armor_set const *set = slot != NONE ? slot_choice(slot, choice) : NULL;
 
-	if (set && slot != _slot_helmet && body_chosen() == _body_female && !strcmp(set->name, FEMALE_DEFAULT_SET))
-		csstrncpy(text, DEFAULT_SET_SHOWN, size);
-	else
-		name_shown(row == _echo_armor_row_body ? choice == _body_female ? "FEMALE" : "MALE" : slot != NONE ?
-		set ? set->name : "" : color_choice(row_color(row), choice)->name, text, size);
+	csstrncpy(text, row == _echo_armor_row_body ? choice == _body_female ? "FEMALE" : "MALE" : slot != NONE ?
+		set ? offered_sets[offered_order(set->name)].shown : "" : color_choice(row_color(row), choice)->name, size);
+	text[size - 1] = 0;
 }
 
 boolean echo_armor_choice_color(
@@ -1181,15 +1193,27 @@ void echo_armor_picture(
 	armor.wanted_count++;
 }
 
+/* the player turns the Spartan (radians), looks closer (more than 1) or
+farther, and up or down it */
+void echo_armor_preview_move(
+	real turn,
+	real closer,
+	real up)
+{
+	armor.preview.turned += turn;
+	armor.preview.closer = PIN(armor.preview.closer * closer, .45f, 5.f);
+	armor.preview.raised = PIN(armor.preview.raised + up * armor.preview.extent, -.55f, .55f);
+}
+
 /* where the view looks for each row: how high on the Spartan, how much of it
-is seen, and how far it is turned (a whole Spartan goes round) */
+is seen, and how far it is turned: its left comes forward with a positive one */
 static struct
 {
 	real height, extent, turn;
 } const row_views[NUMBER_OF_ECHO_ARMOR_ROWS] =
 {
-	{ .35f, .95f, 0.f }, { .615f, .32f, 0.f }, { .55f, .34f, -.6f }, { .55f, .34f, .6f }, { .50f, .40f, 0.f },
-	{ .35f, .95f, 0.f }, { .35f, .95f, 0.f }, { .615f, .32f, 0.f }, { .42f, .60f, 0.f }
+	{ .35f, .95f, .35f }, { .615f, .30f, .35f }, { .53f, .34f, .95f }, { .53f, .34f, -.95f }, { .50f, .40f, .2f },
+	{ .42f, .58f, .7f }, { .35f, .95f, .35f }, { .35f, .95f, .35f }, { .615f, .30f, .2f }, { .42f, .60f, .35f }
 };
 /* and for a picture of each slot: the node, what is away from it, how much is
 seen and how far it is turned */
@@ -1201,9 +1225,10 @@ static struct
 } const picture_views[NUMBER_OF_SLOTS] =
 {
 	{ "b_head", { .005f, 0.f, .025f }, .19f, .5f },
-	{ "b_l_upperarm", { 0.f, .022f, -.028f }, .17f, -1.15f },
-	{ "b_r_upperarm", { 0.f, -.022f, -.028f }, .17f, 1.15f },
-	{ "b_spine3", { 0.f, 0.f, .014f }, .33f, .45f }
+	{ "b_l_upperarm", { 0.f, .022f, -.028f }, .17f, 1.0f },
+	{ "b_r_upperarm", { 0.f, -.022f, -.028f }, .17f, -1.0f },
+	{ "b_spine3", { 0.f, 0.f, .014f }, .33f, .45f },
+	{ "b_l_forearm", { 0.f, .0f, -.075f }, .25f, .9f }
 };
 
 /* the Spartan's stance in the menu */
@@ -1267,8 +1292,10 @@ static void view_draw(
 	render.local_player_index = NONE;
 	parameters.rasterizer_target = 0 /* the screen */;
 	parameters.window_index = NONE;
-	/* the panel's own color */
-	parameters.fog.atmospheric_color = *background;
+	/* the panel's own color, or over what is there */
+	if (background)
+		parameters.fog.atmospheric_color = *background;
+	parameters.suppress_clear = background == NULL;
 
 	memset(&lighting, 0, sizeof(lighting));
 	lighting.ambient_color.red = .20f;
@@ -1290,6 +1317,8 @@ static void view_draw(
 	set_real_vector3d(&lighting.shadow_vector, 0.f, 0.f, -1.f);
 
 	rasterizer_window_begin(&parameters);
+	if (!background)
+		rasterizer_window_clear_depth();
 	rasterizer_models_begin(TRUE);
 	render_model(
 		armor.table[tag].tag_index,
@@ -1356,7 +1385,7 @@ static void pictures_draw(
 		short slot = armor.wanted[index].slot;
 		long tag = picture_tag(armor.wanted[index].file, &made);
 		real_point3d target = { 0.f, 0.f, .5f };
-		real_rgb_color const plain = { .025f, .05f, .085f }, focused = { .05f, .13f, .24f };
+		real_rgb_color const plain = { .045f, .055f, .068f }, focused = { .17f, .125f, .06f };
 
 		if (tag == NONE)
 			continue;
@@ -1383,9 +1412,9 @@ void echo_armor_preview_draw(
 	static long pose_count;
 	unsigned long now = system_milliseconds();
 	real seconds = MIN((now - armor.preview.time) * .001f, 1.f), ease = 1.f - (real)exp(-seconds * 7.f);
-	short row = (short)PIN(armor.preview.row, 0, NUMBER_OF_ECHO_ARMOR_ROWS - 1);
+	short row = armor.preview.row == NONE ? _echo_armor_row_body :
+		(short)PIN(armor.preview.row, 0, NUMBER_OF_ECHO_ARMOR_ROWS - 1);
 	real_point3d target = { 0.f, 0.f, 0.f };
-	real_rgb_color const background = { .02f, .045f, .075f };
 	rectangle2d bounds;
 
 	if (!armor.preview.wanted)
@@ -1412,25 +1441,23 @@ void echo_armor_preview_draw(
 	{
 		armor.preview.height_seen = row_views[row].height;
 		armor.preview.extent = row_views[row].extent;
-		armor.preview.turn = -.5f;
+		armor.preview.turn = row_views[row].turn;
+		armor.preview.row_seen = NONE;
+	}
+	/* (another row looks at its own piece first) */
+	if (armor.preview.row_seen != row)
+	{
+		armor.preview.row_seen = row;
+		armor.preview.turned = armor.preview.raised = 0.f;
+		armor.preview.closer = 1.f;
 	}
 	armor.preview.height_seen += (row_views[row].height - armor.preview.height_seen) * ease;
 	armor.preview.extent += (row_views[row].extent - armor.preview.extent) * ease;
-	/* (it turns from side to side about what the row looks at; a whole
-	Spartan goes round) */
-	if (row_views[row].extent > .8f)
-		armor.preview.turn += seconds * .55f;
-	else
-	{
-		real wanted = row_views[row].turn + .55f * (real)sin(now * .0007f), away = wanted - armor.preview.turn;
-
-		away -= 2.f * _pi * (real)floor(away / (2.f * _pi) + .5f);
-		armor.preview.turn += away * ease * .6f;
-	}
-	target.z = armor.preview.height_seen;
+	armor.preview.turn += (row_views[row].turn - armor.preview.turn) * ease;
+	target.z = armor.preview.height_seen + armor.preview.raised;
 	set_rectangle2d(&bounds, armor.preview.x, armor.preview.y, (short)(armor.preview.x + armor.preview.width),
 		(short)(armor.preview.y + armor.preview.height));
-	view_draw(armor.first_tag + MAXIMUM_ARMOR_SHADERS, &armor.body_tag, &bounds, &target, armor.preview.extent, .06f,
-		armor.preview.turn, &background);
+	view_draw(armor.first_tag + MAXIMUM_ARMOR_SHADERS, &armor.body_tag, &bounds, &target,
+		armor.preview.extent / armor.preview.closer, .06f, armor.preview.turn + armor.preview.turned, NULL);
 	pictures_draw();
 }

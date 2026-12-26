@@ -109,6 +109,12 @@ void ui_widgets_inhibit_processing(
 /* port: the host settings screen's return to the lobby */
 boolean ui_widget_port_previous_screen(struct widget_instance *widget, long tag);
 
+/* port: `source` from its own origin, unlike draw_bitmap_in_rect */
+void draw_bitmap_part(
+	struct bitmap_data *bitmap,
+	rectangle2d *bounds,
+	rectangle2d *source,
+	pixel32 color);
 void draw_bitmap_in_rect(
 	struct bitmap_data *bitmap,
 	rectangle2d *rect,

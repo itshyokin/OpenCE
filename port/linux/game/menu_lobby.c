@@ -24,7 +24,7 @@ buttons. Their coordinates and these are in the same 640 by
 /* d3d8_gl.c */
 float halo_screen_line_scale(void);
 
-#define LOBBY_BLUE 0xFF2896FFUL
+#define LOBBY_BLUE 0xFFD2DCE6UL
 #define LOBBY_LIGHT 0xFFB5D9FFUL
 #define LOBBY_PALE 0xFF75BBFFUL
 #define LOBBY_WHITE 0xFFFFFFFFUL

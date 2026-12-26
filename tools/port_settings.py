@@ -844,17 +844,17 @@ def _setting_screen(folder: str, spec: dict) -> list:
             wide_value = key in spec.get("wide_values", ())
             label_width, value_x, value_width = (130, 130, 382) if wide_value else (300, 286, 212)
             extra += _widget(row, [("width", 512), ("height", row_height), ("flags", "pass_unhandled_to_focused_child"),
-                                   ("bitmap", background), ("color", "#FF2896FF"), ("platform", platform)],
+                                   ("bitmap", background), ("color", "#FFD2DCE6"), ("platform", platform)],
                              [f'<child{attributes([("widget", f"{base}/{key}_label")])}/>',
                               f'<child{attributes([("widget", f"{base}/{key}_value"), ("x", value_x), ("y", 1 - inset)])}/>'])
             extra += _widget(f"{base}/{key}_label",
                              [("type", "text"), ("controller", 1), ("width", label_width), ("height", 22),
                               ("string_list", f"{base}/labels"), ("string_index", index), ("font", "ui\\large_ui"),
-                              ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4 - inset)], [])
+                              ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4 - inset)], [])
             extra += _widget(f"{base}/{key}_value",
                              [("type", "text"), ("controller", 1), ("width", value_width), ("height", 22),
                               ("text", "KEYBOARD" if key == "detected_button_style" else None),
-                              ("font", "ui\\small_ui" if wide_value else "ui\\large_ui"), ("color", "#FF2896FF"),
+                              ("font", "ui\\small_ui" if wide_value else "ui\\large_ui"), ("color", "#FFD2DCE6"),
                               ("align", "left" if wide_value else "center"), ("text_y", 5 if wide_value else 1),
                               ("text_flags", "no_focus_test")], [])
             continue
@@ -870,20 +870,20 @@ def _setting_screen(folder: str, spec: dict) -> list:
         # Dynamic captions retain their help index without a string list that
         # would overwrite the player number during the engine's text update.
         extra += _widget(row, [("width", 512), ("height", row_height), ("flags", "pass_unhandled_to_focused_child"),
-                               ("bitmap", background), ("color", "#FF2896FF"), ("platform", platform)],
+                               ("bitmap", background), ("color", "#FFD2DCE6"), ("platform", platform)],
                          [f'<child{attributes([("widget", f"{base}/{key}_label")])}/>',
                           f'<child{attributes([("widget", f"{base}/{key}_spinner"), ("x", spinner_x), ("y", 1 - inset)])}/>'])
         extra += _widget(f"{base}/{key}_label",
                          [("type", "text"), ("controller", 1), ("width", label_width), ("height", 22),
                           ("string_list", None if setting.startswith("display.hud_button_style") else f"{base}/labels"),
                           ("string_index", index), ("font", "ui\\large_ui"),
-                          ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4 - inset)], [])
+                          ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4 - inset)], [])
         extra += _widget(f"{base}/{key}_spinner",
                          [("type", "spinner"), ("left", None if wide else 3), ("top", 2), ("width", 252 if controller_style else 206 if wide else 147),
                           ("height", 20), ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
                           ("strings", "|".join(shown for shown, _ in choices)), ("setting", setting),
                           ("values", "|".join(value for _, value in choices)), ("font", "ui\\large_ui"),
-                          ("color", "#FF2896FF"), ("align", "center"), ("text_y", 4 if wide else 1),
+                          ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 4 if wide else 1),
                           ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                           ("header_bounds", "7 -13 19 -7" if wide else "7 -6 19 0"),
                           ("footer_bounds", "7 254 19 260" if controller_style else "7 208 19 214" if wide else "7 150 19 156")],
@@ -903,7 +903,7 @@ def _setting_screen(folder: str, spec: dict) -> list:
         else:
             rows.append((row, platform, place + 1 + index))
         extra += _widget(row, [("width", 512), ("height", row_height), ("flags", "pass_unhandled_to_focused_child"),
-                               ("bitmap", background), ("color", "#FF2896FF"), ("platform", platform)],
+                               ("bitmap", background), ("color", "#FFD2DCE6"), ("platform", platform)],
                          [f'<on event="a" run="port settings keep" open="{target}"/>',
                           f'<on event="start" run="port settings keep" open="{target}"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
@@ -911,7 +911,7 @@ def _setting_screen(folder: str, spec: dict) -> list:
         extra += _widget(f"{base}/{key}_label",
                          [("type", "text"), ("controller", 1), ("width", 512), ("height", 22),
                           ("string_list", f"{base}/labels"), ("string_index", len(spec["rows"]) + index),
-                          ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4 - inset)], [])
+                          ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4 - inset)], [])
     if not spec.get("back_only"):
         extra += _button(f"{base}/button_defaults", 3, ['<on event="a" run="port settings defaults"/>',
                                                         '<on event="start" run="port settings defaults"/>'])
@@ -935,16 +935,16 @@ def _controls_screen() -> list:
             "header": ("header_profile_controls_settings", f"{base}/header_profile_controls_settings")}
     rows, extra = [(f"{base}/op_group", None)], []
     extra += _widget(f"{base}/op_group", [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
-                                          ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                          ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                      [f'<child{attributes([("widget", f"{base}/group_label")])}/>',
                       f'<child{attributes([("widget", f"{base}/group_spinner"), ("x", 200), ("y", 1)])}/>'])
     extra += _widget(f"{base}/group_label",
                      [("type", "text"), ("controller", 1), ("width", 200), ("height", 22), ("text", "SHOW:"),
-                      ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                      ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
     extra += _widget(f"{base}/group_spinner",
                      [("type", "spinner"), ("left", 3), ("top", 2), ("width", 297), ("height", 20),
                       ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
-                      ("strings", "|".join(CONTROL_GROUPS)), ("font", "ui\\large_ui"), ("color", "#FF2896FF"),
+                      ("strings", "|".join(CONTROL_GROUPS)), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"),
                       ("align", "center"), ("text_y", 1), ("header_bitmap", "bitmaps/arrow_sm_left"),
                       ("footer_bitmap", "bitmaps/arrow_sm_right"), ("header_bounds", "7 -6 19 0"),
                       ("footer_bounds", "7 300 19 306")], [])
@@ -952,7 +952,7 @@ def _controls_screen() -> list:
         row = f"{base}/op_command_{index + 1}"
         rows.append((row, None))
         extra += _widget(row, [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
-                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          ['<on event="a" run="controls begin binding"/>',
                           '<on event="start" run="controls begin binding"/>',
                           '<on event="left right" run="controls binding slot"/>',
@@ -961,10 +961,10 @@ def _controls_screen() -> list:
                           f'<child{attributes([("widget", f"{base}/command_binding"), ("x", 356)])}/>'])
     extra += _widget(f"{base}/command_label",
                      [("type", "text"), ("controller", 1), ("width", 200), ("height", 22), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                      ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
     extra += _widget(f"{base}/command_binding",
                      [("type", "text"), ("controller", 1), ("width", 152), ("height", 22), ("font", "ui\\small_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 5), ("text_flags", "no_focus_test")],
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 5), ("text_flags", "no_focus_test")],
                      [])
     extra += _button(f"{base}/button_defaults", 3, ['<on event="a" run="controls screen defaults"/>',
                                                     '<on event="start" run="controls screen defaults"/>'])
@@ -992,22 +992,22 @@ def _controller_screen() -> list:
         row = f"{base}/op_{key}"
         rows.append((row, None))
         extra += _widget(row, [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
-                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<child widget="{base}/{key}_label"/>', f'<child widget="{base}/pad_{key}" x="200" y="1"/>'])
         extra += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 200),
                          ("height", 22), ("text", label), ("font", "ui\\large_ui"),
-                         ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                         ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
         extra += _widget(f"{base}/pad_{key}", [("type", "spinner"), ("left", 3), ("top", 2),
                          ("width", 297), ("height", 20), ("strings", choices),
                          ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
-                         ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("align", "center"), ("text_y", 1),
+                         ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 1),
                          ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                          ("header_bounds", "7 -6 19 0"), ("footer_bounds", "7 300 19 306")], [])
     for index in range(6):
         row = f"{base}/op_pad_{index + 1}"
         rows.append((row, None))
         extra += _widget(row, [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
-                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          ['<on event="a start" run="port controller bind"/>',
                           '<on event="x" run="port controller clear"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
@@ -1016,10 +1016,10 @@ def _controller_screen() -> list:
                           f'<child widget="{base}/pad_action"/>',
                           f'<child widget="{base}/pad_binding" x="220"/>'])
     extra += _widget(f"{base}/pad_action", [("type", "text"), ("controller", 1), ("width", 220),
-                     ("height", 22), ("font", "ui\\small_ui"), ("color", "#FF2896FF"),
+                     ("height", 22), ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"),
                      ("text_x", 13), ("text_y", 4)], [])
     extra += _widget(f"{base}/pad_binding", [("type", "text"), ("controller", 1), ("width", 280),
-                     ("height", 22), ("font", "ui\\large_ui"), ("color", "#FF2896FF"),
+                     ("height", 22), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"),
                      ("align", "center"), ("text_y", 4), ("text_flags", "no_focus_test")], [])
     extra += _button(f"{base}/button_defaults", 3, ['<on event="a start" run="port controller defaults"/>'])
     extra += _button(f"{base}/button_ok", 1, ['<on event="a start" run="port controller save" back="true"/>'])
@@ -1675,16 +1675,16 @@ SCREEN_BACK = ['<on event="b" run="gamespy back handler"/>', '<on event="back" r
 def _value_row(base: str, key: str, label_index: int, run: str) -> list:
     """a row of a label and a value the player sets (A edits it)"""
     lines = _widget(f"{base}/op_{key}", [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
-                                         ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                         ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                     [f'<on event="a" run="{run}"/>', f'<on event="start" run="{run}"/>', *FIELD_BACK,
                      '<on event="left_mouse" run="mouse emit accept event"/>',
                      f'<child widget="{base}/{key}_label"/>', f'<child widget="{base}/{key}_value" x="230" y="1"/>'])
     lines += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 230), ("height", 22),
                                              ("string_list", f"{base}/labels"), ("string_index", label_index or None),
-                                             ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13),
+                                             ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13),
                                              ("text_y", 4)], [])
     lines += _widget(f"{base}/{key}_value", [("type", "text"), ("controller", 1), ("width", 280), ("height", 22),
-                                             ("font", "ui\\small_ui"), ("color", "#FF2896FF"), ("align", "center"),
+                                             ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"), ("align", "center"),
                                              ("text_y", 5), ("text_flags", "no_focus_test")], [])
     return lines
 
@@ -1795,7 +1795,7 @@ def _join_game_extras() -> list:
     # the game's error messages')
     lines += _widget(f"{base}/error_words", [("type", "text"), ("controller", 1), ("width", 280), ("height", 159),
                                              ("bitmap", "bitmaps/alert_bkd"), ("font", "ui\\large_ui"),
-                                             ("color", "#FF2896FF"), ("text_x", 9),
+                                             ("color", "#FFD2DCE6"), ("text_x", 9),
                                              ("text_y", 35), ("text_flags", "no_focus_test")], [])
     lines += _header(f"{base}/header_server_browser", f"{base}/header_server_browser")
     lines += _header(f"{base}/header_direct_link", f"{base}/header_direct_link")
@@ -1870,7 +1870,7 @@ def _lan_direct_screen() -> list:
             attrs += [("bitmap", "bitmaps/text_button_background" if key != "ip" else "bitmaps/option_bkds_sm"),
                       ("color", "#FFFFFFFF"), ("text_y", 3)]
         else:
-            attrs += [("color", "#FF2896FF"), ("text_flags", "no_focus_test")]
+            attrs += [("color", "#FFD2DCE6"), ("text_flags", "no_focus_test")]
         lines += _widget(f"{base}/lan_direct_{key}", attrs, events)
     lines += _widget(f"{base}/lan_direct_buttons", [
         ("type", "column_list"), ("width", 272), ("height", 24),
@@ -1927,18 +1927,18 @@ def _server_settings() -> list:
     rows.append((f"{base}/op_server_name", None))
     extra += _widget(f"{base}/op_max_players", [("width", 512), ("height", 28),
                                                 ("flags", "pass_unhandled_to_focused_child"),
-                                                ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                                ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                      [f'<child widget="{base}/max_players_label"/>',
                       f'<child widget="{base}/max_players_spinner" x="320" y="1"/>'])
     extra += _widget(f"{base}/max_players_label", [("type", "text"), ("controller", 1), ("width", 300),
                                                    ("height", 22), ("string_list", f"{base}/labels"),
                                                    ("string_index", 1), ("font", "ui\\large_ui"),
-                                                   ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                                                   ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
     extra += _widget(f"{base}/max_players_spinner",
                      [("type", "spinner"), ("left", 3), ("top", 2), ("width", 147), ("height", 20),
                       ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
                       ("strings", "|".join(str(count) for count in MAXIMUM_PLAYERS)), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 1),
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 1),
                       ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                       ("header_bounds", "7 -6 19 0"), ("footer_bounds", "7 150 19 156")], [])
     rows.append((f"{base}/op_max_players", None))
@@ -1947,18 +1947,18 @@ def _server_settings() -> list:
     # (PUBLIC or PRIVATE: menu_functions.c's server_settings_update)
     extra += _widget(f"{base}/op_listing", [("width", 512), ("height", 28),
                                             ("flags", "pass_unhandled_to_focused_child"),
-                                            ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                            ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                      [f'<child widget="{base}/listing_label"/>',
                       f'<child widget="{base}/listing_spinner" x="320" y="1"/>'])
     extra += _widget(f"{base}/listing_label", [("type", "text"), ("controller", 1), ("width", 300),
                                                ("height", 22), ("string_list", f"{base}/labels"),
                                                ("string_index", 9), ("font", "ui\\large_ui"),
-                                               ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                                               ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
     extra += _widget(f"{base}/listing_spinner",
                      [("type", "spinner"), ("left", 3), ("top", 2), ("width", 147), ("height", 20),
                       ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
                       ("strings", "PUBLIC|PRIVATE"), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 1),
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 1),
                       ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                       ("header_bounds", "7 -6 19 0"), ("footer_bounds", "7 150 19 156")],
                      ['<on event="left_mouse" run="mouse spinner 1wide click"/>'])
@@ -1973,14 +1973,14 @@ def _server_settings() -> list:
     target = f"{base}/{key}/{key}_screen"
     extra += _widget(f"{base}/op_{key}", [("width", 512), ("height", 28),
                                          ("flags", "pass_unhandled_to_focused_child"),
-                                         ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                         ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                      [f'<on event="a" open="{target}"/>', f'<on event="start" open="{target}"/>',
                       '<on event="left_mouse" run="mouse emit accept event"/>',
                       f'<child widget="{base}/{key}_label"/>'])
     extra += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 300), ("height", 22),
                                              ("string_list", f"{base}/labels"),
                                              ("string_index", 11 + len(COOP_SETUP_SCREENS)),
-                                             ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13),
+                                             ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13),
                                              ("text_y", 4)], [])
     rows.append((f"{base}/op_{key}", None, SETUP_OPTIONS_PLACE - 1))
     # co-op's options, in the place of the gametype's rows, which co-op hides
@@ -1991,13 +1991,13 @@ def _server_settings() -> list:
         target = f"{base}/{key}/{key}_screen"
         extra += _widget(f"{base}/op_{key}", [("width", 512), ("height", 28),
                                              ("flags", "pass_unhandled_to_focused_child"),
-                                             ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                             ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<on event="a" open="{target}"/>', f'<on event="start" open="{target}"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
                           f'<child widget="{base}/{key}_label"/>'])
         extra += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 300), ("height", 22),
                                                  ("string_list", f"{base}/labels"), ("string_index", 10 + index),
-                                                 ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13),
+                                                 ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13),
                                                  ("text_y", 4)], [])
         rows.append((f"{base}/op_{key}", None, SETUP_OPTIONS_PLACE + index))
     # the gametype's options for this game (the gametype editor's screens,
@@ -2006,17 +2006,17 @@ def _server_settings() -> list:
         target = f"main_menu/settings_select/multiplayer_setup/{screen}"
         extra += _widget(f"{base}/op_{key}", [("width", 512), ("height", 28),
                                              ("flags", "pass_unhandled_to_focused_child"),
-                                             ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                             ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<on event="a" run="port setup edit" open="{target}"/>',
                           f'<on event="start" run="port setup edit" open="{target}"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
                           f'<child widget="{base}/{key}_label"/>', f'<child widget="{base}/{key}_value" x="230" y="1"/>'])
         extra += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 230), ("height", 22),
                                                  ("string_list", f"{base}/labels"), ("string_index", 3 + index),
-                                                 ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13),
+                                                 ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13),
                                                  ("text_y", 4)], [])
         extra += _widget(f"{base}/{key}_value", [("type", "text"), ("controller", 1), ("width", 280), ("height", 22),
-                                                 ("font", "ui\\small_ui"), ("color", "#FF2896FF"), ("align", "center"),
+                                                 ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"), ("align", "center"),
                                                  ("text_y", 5), ("text_flags", "no_focus_test")], [])
         rows.append((f"{base}/op_{key}", None, SETUP_OPTIONS_PLACE + index))
     extra += _button(f"{base}/button_defaults", 3, [])
@@ -2212,18 +2212,18 @@ def _setup_option_rows(base: str, key: str, rows: list, spacing: int) -> list:
     for index, (row_key, label, strings, _) in enumerate(rows):
         lines += _widget(f"{base}/op_{row_key}", [("width", 512), ("height", min(28, spacing)),
                                                  ("flags", "pass_unhandled_to_focused_child"),
-                                                 ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                                 ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<child widget="{base}/{row_key}_label"/>',
                           f'<child widget="{base}/{row_key}_spinner" x="{x}" y="1"/>'])
         lines += _widget(f"{base}/{row_key}_label", [("type", "text"), ("controller", 1), ("width", 300),
                                                      ("height", 22), ("string_list", f"{base}/{key}_labels"),
                                                      ("string_index", index), ("font", "ui\\large_ui"),
-                                                     ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                                                     ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
         lines += _widget(f"{base}/{row_key}_spinner",
                          [("type", "spinner"), ("left", 4 if king else None), ("top", 2), ("width", width), ("height", 20),
                           ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
                           ("string_list", f"{base}/var_{row_key}"), ("font", "ui\\large_ui"),
-                          ("color", "#FF2896FF"), ("align", "center"), ("text_y", None if king else 4),
+                          ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", None if king else 4),
                           ("list_flags", "items_from_strings"),
                           ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                           ("header_bounds", left_arrow), ("footer_bounds", right_arrow)],
@@ -2294,7 +2294,7 @@ def _lobby() -> list:
                      ['<data input="port lobby update"/>'])
     lines += _widget(f"{base}/lobby_join_help", [("type", "text"), ("controller", 1), ("left", 355), ("top", 446),
                                                  ("width", 275), ("height", 24), ("font", "ui\\small_ui"),
-                                                 ("color", "#FF2896FF"), ("align", "right"), ("text_y", 5),
+                                                 ("color", "#FFD2DCE6"), ("align", "right"), ("text_y", 5),
                                                  ("text_flags", "no_focus_test")], [])
     rows = [f'<child widget="{base}/list_item_{index}" x="{22 if index < 8 else 204}" '
             f'y="{118 + (61 * (index % 8) + 1) // 2}"/>' for index in range(16)]
@@ -2412,7 +2412,7 @@ def _lobby() -> list:
                       f'<child widget="{MT}/coop/player_2_button_bar" y="414"/>'])
     lines += _widget(f"{base}/player_profile_help", [("type", "text"), ("width", 350), ("height", 24),
                                                      ("text", "The new player's profile."),
-                                                     ("font", "ui\\small_ui"), ("color", "#FF2896FF"), ("text_y", 5),
+                                                     ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"), ("text_y", 5),
                                                      ("text_flags", "no_focus_test")], [])
     # a game under way's lobby, before joining it (the browser's rows of
     # games in progress): what its advertisement tells, JOIN GAME. Split
@@ -2442,7 +2442,7 @@ def _lobby() -> list:
                       f'<child widget="{base}/preview_status" x="30" y="75"/>'])
     lines += _widget(f"{base}/preview_status", [("type", "text"), ("controller", 1), ("width", 360), ("height", 300),
                                                 ("text", "The game is gone."), ("text_flags", "no_focus_test"),
-                                                ("font", "ui\\large_ui"), ("color", "#FF2896FF")], [])
+                                                ("font", "ui\\large_ui"), ("color", "#FFD2DCE6")], [])
     lines += _widget(f"{base}/preview_button_bar", [("type", "column_list"), ("width", 640), ("height", 28),
                                                     ("flags", "pass_unhandled_to_focused_child left_right_tabs_items")],
                      [f'<child widget="{base}/preview_button_add" x="250" y="1"/>',
@@ -2540,7 +2540,7 @@ def _join4(base: str) -> list:
                       '<on event="b"/>', '<on event="back"/>',
                       *selected])
     lines += _widget(f"{base}/join4_hint", [("type", "text"), ("width", 345), ("height", 24),
-                                            ("font", "ui\\small_ui"), ("color", "#FF2896FF"),
+                                            ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"),
                                             ("text_flags", "no_focus_test")], [])
     return lines
 
@@ -2557,13 +2557,13 @@ def _coop() -> list:
     lines = _widget(f"{MT}/multiplayer_type_create_split_item",
                     [("type", "text"), ("left", 51), ("width", 232), ("height", 32), ("bitmap", "bitmaps/list_item_bkd"),
                      ("string_list", f"{MT}/multiplayer_options"), ("string_index", 8), ("font", "ui\\large_ui"),
-                     ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 5)],
+                     ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 5)],
                     [f'<on event="{event}" run="join controller to mp game" open="{MT}/connected/connected_map_select_wrapper"/>'
                      for event in ("a", "start")] + ['<on event="left_mouse" run="mouse emit accept event"/>'])
     lines += _widget(f"{MT}/multiplayer_type_coop_item",
                     [("type", "text"), ("left", 51), ("width", 232), ("height", 32), ("bitmap", "bitmaps/list_item_bkd"),
                      ("string_list", f"{MT}/multiplayer_options"), ("string_index", 7), ("font", "ui\\large_ui"),
-                     ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 5)],
+                     ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 5)],
                     [f'<on event="a" run="port coop begin" open="{base}/player_2_profile_screen" branch="true"/>',
                      f'<on event="start" run="port coop begin" open="{base}/player_2_profile_screen" branch="true"/>',
                      '<on event="left_mouse" run="mouse emit accept event"/>'])
@@ -2590,7 +2590,7 @@ def _coop() -> list:
         lines += _widget(f"{base}/list_item_{index}",
                          [("width", 390), ("height", 28),
                           ("bitmap", "bitmaps/sel_list_item_bkd_top" if index == 0 else "bitmaps/sel_list_item_bkd"),
-                          ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("align", "center"), ("text_y", 3)],
+                          ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 3)],
                          ['<on event="a" run="single prev cl item activated"/>',
                           '<on event="start" run="single prev cl item activated"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
@@ -2598,7 +2598,7 @@ def _coop() -> list:
                           '<child widget="main_menu/new_select/list_item_arrows"/>'])
     lines += _widget(f"{base}/player_2_help", [("type", "text"), ("width", 350), ("height", 24),
                                                ("text", "Player 2: choose with your controller."),
-                                               ("font", "ui\\small_ui"), ("color", "#FF2896FF"), ("text_y", 5),
+                                               ("font", "ui\\small_ui"), ("color", "#FFD2DCE6"), ("text_y", 5),
                                                ("text_flags", "no_focus_test")], [])
     lines += _widget(f"{base}/player_2_button_bar", [("type", "column_list"), ("width", 640), ("height", 28),
                                                      ("flags", "pass_unhandled_to_focused_child left_right_tabs_items")],
@@ -2622,17 +2622,17 @@ def _item_options_extras() -> list:
                                 ("plasma_grenades", "var_starting_grenades", 10)):
         lines += _widget(f"{base}/op_{key}", [("width", 512), ("height", 28),
                                                ("flags", "pass_unhandled_to_focused_child"),
-                                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                               ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<child widget="{base}/{key}_label"/>',
                           f'<child widget="{base}/{key}_spinner" x="286" y="1"/>'])
         lines += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1), ("width", 300), ("height", 22),
                                                    ("string_list", f"{base}/item_options_labels"),
                                                    ("string_index", label), ("font", "ui\\large_ui"),
-                                                   ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                                                   ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
         lines += _widget(f"{base}/{key}_spinner",
                          [("type", "spinner"), ("top", 2), ("width", 206), ("height", 20),
                           ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
-                          ("string_list", f"{base}/{strings}"), ("font", "ui\\large_ui"), ("color", "#FF2896FF"),
+                          ("string_list", f"{base}/{strings}"), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"),
                           ("align", "center"), ("text_y", 4), ("list_flags", "items_from_strings"),
                           ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                           ("header_bounds", "7 -13 19 -7"), ("footer_bounds", "7 208 19 214")],
@@ -2650,16 +2650,16 @@ def _vehicle_option_row(key: str, label_index: int) -> list:
     lines = []
     lines += _widget(f"{base}/op_{key}", [("width", 512), ("height", 28),
         ("flags", "pass_unhandled_to_focused_child"), ("bitmap", "bitmaps/option_bkds"),
-        ("color", "#FF2896FF")], [f'<child widget="{base}/{key}_label"/>',
+        ("color", "#FFD2DCE6")], [f'<child widget="{base}/{key}_label"/>',
         f'<child widget="{base}/{key}_spinner" x="286" y="1"/>'])
     lines += _widget(f"{base}/{key}_label", [("type", "text"), ("controller", 1),
         ("width", 280), ("height", 22), ("string_list", f"{base}/vehicle_options_labels"),
-        ("string_index", label_index), ("font", "ui\\large_ui"), ("color", "#FF2896FF"),
+        ("string_index", label_index), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"),
         ("text_x", 13), ("text_y", 4)], [])
     lines += _widget(f"{base}/{key}_spinner", [("type", "spinner"), ("top", 2),
         ("width", 206), ("height", 20), ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
         ("string_list", f"{base}/var_{key}"), ("font", "ui\\large_ui"),
-        ("color", "#FF2896FF"), ("align", "center"), ("text_y", 4),
+        ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 4),
         ("list_flags", "items_from_strings"), ("header_bitmap", "bitmaps/arrow_sm_left"),
         ("footer_bitmap", "bitmaps/arrow_sm_right"), ("header_bounds", "7 -13 19 -7"),
         ("footer_bounds", "7 208 19 214")], ['<on event="left_mouse" run="mouse spinner 1wide click"/>'])
@@ -2676,7 +2676,7 @@ def _player_options_extras() -> list:
         ("aim_assist", "AIM ASSIST:", ["ALLOWED", "BLOCK M+KB"], AIM_ASSIST_HELP)], 28)
     screen = f"{base}/shield"
     lines += _widget(f"{base}/op_shield_effects", [("type", "text"), ("width", 512), ("height", 28),
-        ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF"), ("text", "SHIELD EFFECTS:"),
+        ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6"), ("text", "SHIELD EFFECTS:"),
         ("font", "ui\\large_ui"), ("text_x", 13), ("text_y", 4)],
         [f'<on event="a" open="{screen}/shield_screen"/>',
          f'<on event="start" open="{screen}/shield_screen"/>',
@@ -2704,7 +2704,7 @@ def _opence_options() -> list:
              for line in lines]
     lines += _widget(OPENCE_ITEM, [("type", "text"), ("left", 51), ("top", 309), ("width", 232), ("height", 32),
                                    ("bitmap", "bitmaps/list_item_bkd"), ("text", "OPENCE OPTIONS"),
-                                   ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 5)],
+                                   ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 5)],
                      [f'<on event="a" open="{OPENCE_EDIT}/opence_screen"/>',
                       f'<on event="start" open="{OPENCE_EDIT}/opence_screen"/>',
                       '<on event="left_mouse" run="mouse emit accept event"/>'])
@@ -2721,19 +2721,19 @@ def _teamplay_options_extras() -> list:
     for index, (key, label, strings, _) in enumerate(TEAMPLAY_EXTRA_ROWS):
         lines += _widget(f"{TEAMPLAY_EDIT}/op_{key}", [("width", 512), ("height", 28),
                                                        ("flags", "pass_unhandled_to_focused_child"),
-                                                       ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF")],
+                                                       ("bitmap", "bitmaps/option_bkds"), ("color", "#FFD2DCE6")],
                          [f'<child widget="{TEAMPLAY_EDIT}/{key}_label"/>',
                           f'<child widget="{TEAMPLAY_EDIT}/{key}_spinner" x="286" y="1"/>'])
         lines += _widget(f"{TEAMPLAY_EDIT}/{key}_label", [("type", "text"), ("controller", 1), ("width", 300),
                                                           ("height", 22),
                                                           ("string_list", f"{TEAMPLAY_EDIT}/teamplay_options_labels"),
                                                           ("string_index", 3 + index), ("font", "ui\\large_ui"),
-                                                          ("color", "#FF2896FF"), ("text_x", 13), ("text_y", 4)], [])
+                                                          ("color", "#FFD2DCE6"), ("text_x", 13), ("text_y", 4)], [])
         lines += _widget(f"{TEAMPLAY_EDIT}/{key}_spinner",
                          [("type", "spinner"), ("top", 2), ("width", 206), ("height", 20),
                           ("flags", "pass_unhandled_to_focused_child left_right_tabs_items"),
                           ("string_list", f"{TEAMPLAY_EDIT}/var_{key}"), ("font", "ui\\large_ui"),
-                          ("color", "#FF2896FF"), ("align", "center"), ("text_y", 4),
+                          ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 4),
                           ("list_flags", "items_from_strings"),
                           ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                           ("header_bounds", "7 -13 19 -7"), ("footer_bounds", "7 208 19 214")],
@@ -2750,14 +2750,14 @@ def _map_kind() -> list:
     co-op's New Game takes both)"""
     lines = _widget(MAP_KIND_CHOOSER, [("width", 256), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
                                        ("bitmap", "bitmaps/option_bkds_sm"), ("font", "ui\\large_ui"),
-                                       ("color", "#FF2896FF"), ("align", "center"), ("text_y", 3)],
+                                       ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 3)],
                     [f'<child widget="{MAP_KIND_CHOOSER}_spinner" x="9" y="2"/>'])
     # (wider than the gametype chooser's, for CUSTOM SINGLEPLAYER, its
     # arrows at the row's ends)
     lines += _widget(f"{MAP_KIND_CHOOSER}_spinner",
                      [("type", "spinner"), ("width", 238), ("height", 22), ("flags", "left_right_tabs_items"),
                       ("string_list", "main_menu/new_select/var_map_kinds"), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 1), ("list_flags", "items_from_strings"),
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 1), ("list_flags", "items_from_strings"),
                       ("header_bitmap", "bitmaps/arrow_sm_left"), ("footer_bitmap", "bitmaps/arrow_sm_right"),
                       ("header_bounds", "7 -6 19 0"), ("footer_bounds", "7 238 19 244")],
                      ['<on event="left_mouse" run="mouse spinner 1wide click"/>'])
@@ -2767,7 +2767,7 @@ def _map_kind() -> list:
         lines += _widget(f"main_menu/new_select/mcc_folder_{name}",
                          [("type", "text"), ("controller", 1), ("left", 417), ("top", top),
                           ("width", 146), ("height", height), ("font", "ui\\small_ui"),
-                          ("color", "#FF2896FF")], [])
+                          ("color", "#FFD2DCE6")], [])
     return lines
 
 
@@ -2918,7 +2918,7 @@ def _mods() -> list:
         lines += _widget(f"{base}/op_mod_{index + 1}",
                          [("width", 390), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
                           ("bitmap", "bitmaps/sel_list_item_bkd_top" if index == 0 else "bitmaps/sel_list_item_bkd"),
-                          ("color", "#FF2896FF")],
+                          ("color", "#FFD2DCE6")],
                          ['<on event="a" run="port mods toggle"/>', '<on event="start" run="port mods toggle"/>',
                           '<on event="left" run="port mods move up"/>', '<on event="right" run="port mods move down"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
@@ -2929,10 +2929,10 @@ def _mods() -> list:
                                             ("bitmap", "mods/status")], [])
     lines += _widget(f"{base}/mod_name",
                      [("type", "text"), ("controller", 1), ("width", 284), ("height", 22), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("text_y", 4)], [])
+                      ("color", "#FFD2DCE6"), ("text_y", 4)], [])
     lines += _widget(f"{base}/mod_state",
                      [("type", "text"), ("controller", 1), ("width", 66), ("height", 22), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 4), ("text_flags", "no_focus_test")], [])
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 4), ("text_flags", "no_focus_test")], [])
     # (in the lobby's frame, sel_list_desc_bkd's: the mod chosen's name, the
     # icon of what is wrong with it, and the rest)
     lines += _widget(f"{base}/mod_details", [("width", 640), ("height", 480)],
@@ -2945,7 +2945,7 @@ def _mods() -> list:
                                                     ("height", 16), ("bitmap", "mods/status_small")], [])
     lines += _widget(f"{base}/mod_details_text",
                      [("type", "text"), ("controller", 1), ("left", 412), ("top", 130), ("width", 200),
-                      ("height", 272), ("font", "ui\\small_ui"), ("color", "#FF2896FF")], [])
+                      ("height", 272), ("font", "ui\\small_ui"), ("color", "#FFD2DCE6")], [])
     lines += _widget(f"{base}/button_bar",
                      [("type", "column_list"), ("width", 640), ("height", 28),
                       ("flags", "pass_unhandled_to_focused_child left_right_tabs_items")],
@@ -2978,7 +2978,7 @@ def _mcc_download() -> list:
                      f'<child widget="{base}/cancel" x="150" y="420"/>',
                      f'<child widget="{base}/title" x="40" y="24"/>'])
     lines += _widget(f"{base}/title", [("type", "text"), ("width", 560), ("height", 40),
-                     ("text", "MCC HOST DOWNLOAD"), ("font", "ui\\large_ui"), ("color", "#FF2896FF")], [])
+                     ("text", "MCC HOST DOWNLOAD"), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6")], [])
     lines += _widget(f"{base}/description", [("type", "text"), ("controller", 1),
                      ("width", 560), ("height", 200), ("font", "ui\\small_ui"),
                      ("color", "#FFFFFFFF")], ['<data input="port mcc share text"/>'])
@@ -2987,7 +2987,7 @@ def _mcc_download() -> list:
                                ("browser", "OPEN IN BROWSER", "browser"),
                                ("cancel", "CANCEL", "cancel")]:
         lines += _widget(f"{base}/{name}", [("type", "text"), ("width", 340), ("height", 32),
-                         ("text", text), ("font", "ui\\large_ui"), ("color", "#FF2896FF"),
+                         ("text", text), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"),
                          ("align", "center")],
                          [f'<on event="a" run="port mcc share {action}"/>',
                           f'<on event="start" run="port mcc share {action}"/>',
@@ -3034,7 +3034,7 @@ def _steam_workshop() -> list:
         lines += _widget(f"{base}/op_steam_{index + 1}",
                          [("width", 390), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
                           ("bitmap", "bitmaps/sel_list_item_bkd_top" if index == 0 else "bitmaps/sel_list_item_bkd"),
-                          ("color", "#FF2896FF")],
+                          ("color", "#FFD2DCE6")],
                          ['<on event="a" run="port steam choose"/>', '<on event="start" run="port steam choose"/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>',
                           f'<child widget="{base}/steam_name" x="12"/>',
@@ -3044,10 +3044,10 @@ def _steam_workshop() -> list:
     # AGAIN?", an account's name shortened)
     lines += _widget(f"{base}/steam_name",
                      [("type", "text"), ("controller", 1), ("width", 236), ("height", 28), ("font", "ui\\large_ui"),
-                      ("color", "#FF2896FF"), ("text_y", 4)], [])
+                      ("color", "#FFD2DCE6"), ("text_y", 4)], [])
     lines += _widget(f"{base}/steam_state",
                      [("type", "text"), ("controller", 1), ("width", 132), ("height", 22), ("font", "ui\\small_ui"),
-                      ("color", "#FF2896FF"), ("align", "center"), ("text_y", 6), ("text_flags", "no_focus_test")],
+                      ("color", "#FFD2DCE6"), ("align", "center"), ("text_y", 6), ("text_flags", "no_focus_test")],
                      [])
     lines += _widget(f"{base}/steam_details", [("width", 640), ("height", 480)],
                      [f'<child widget="{base}/steam_details_name"/>', f'<child widget="{base}/steam_details_text"/>',
@@ -3058,7 +3058,7 @@ def _steam_workshop() -> list:
     left, top, width, height = STEAM_PICTURE_BOUNDS
     lines += _widget(f"{base}/steam_details_text",
                      [("type", "text"), ("controller", 1), ("left", 412), ("top", 130), ("width", 200),
-                      ("height", top - 130), ("font", "ui\\small_ui"), ("color", "#FF2896FF")], [])
+                      ("height", top - 130), ("font", "ui\\small_ui"), ("color", "#FFD2DCE6")], [])
     lines += _widget(f"{base}/steam_picture",
                      [("type", "text"), ("controller", 1), ("left", left), ("top", top), ("width", width),
                       ("height", height), ("font", "ui\\small_ui"), ("text_flags", "no_focus_test")], [])
@@ -3086,7 +3086,7 @@ def _mcc_downloads() -> list:
                      f'<child widget="{base}/back" x="195" y="390"/>',
                      f'<child widget="{base}/title" x="40" y="24"/>'])
     lines += _widget(f"{base}/title", [("type", "text"), ("width", 560), ("height", 40),
-                     ("text", "MCC DOWNLOADS"), ("font", "ui\\large_ui"), ("color", "#FF2896FF")], [])
+                     ("text", "MCC DOWNLOADS"), ("font", "ui\\large_ui"), ("color", "#FFD2DCE6")], [])
     lines += _widget(f"{base}/description", [("type", "text"), ("controller", 1),
                      ("width", 560), ("height", 210), ("font", "ui\\small_ui"),
                      ("color", "#FFFFFFFF")], ['<data input="port mcc downloads text"/>'])
@@ -3096,7 +3096,7 @@ def _mcc_downloads() -> list:
         # replace and shrink its owned buffer again in the renderer.
         label = [] if name == "remove" else [("text", text)]
         lines += _widget(f"{base}/{name}", [("type", "text"), ("width", 250), ("height", 32),
-                         *label, ("font", "ui\\large_ui"), ("color", "#FF2896FF"), ("align", "center")],
+                         *label, ("font", "ui\\large_ui"), ("color", "#FFD2DCE6"), ("align", "center")],
                          [f'<on event="a" {action}/>', f'<on event="start" {action}/>',
                           '<on event="left_mouse" run="mouse emit accept event"/>'])
     return lines

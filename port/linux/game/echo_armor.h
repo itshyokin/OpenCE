@@ -19,6 +19,7 @@ enum
 	_echo_armor_row_shoulder_left,
 	_echo_armor_row_shoulder_right,
 	_echo_armor_row_chest,
+	_echo_armor_row_arms,
 	_echo_armor_row_primary,
 	_echo_armor_row_secondary,
 	_echo_armor_row_visor,
@@ -33,6 +34,8 @@ void echo_armor_tags_unloaded(void);
 /* the model and colors that a unit is drawn with: the armor's when a local
 player wears it, else those given */
 long echo_armor_model(long object_index, long model_index);
+/* the same body as its own player sees it, looking down */
+long echo_armor_own_body(long armor_model_index);
 struct real_matrix4x3 const *echo_armor_nodes(long object_index, long model_index, struct real_matrix4x3 const *nodes);
 long echo_armor_hands(long unit_index, long model_index);
 real_rgb_color const *echo_armor_colors(long object_index, real_rgb_color const *colors);
@@ -52,8 +55,11 @@ boolean echo_armor_choice_color(short row, short choice, unsigned long *rgb);
 void echo_armor_try(short row, short choice);
 boolean echo_armor_choose(short row, short choice);
 /* this frame, the Spartan is drawn over the menus, in this part of their 640
-by 480: what the row is about is looked at */
+by 480 (and past its sides): what the row is about is looked at, all of it for
+NONE */
 void echo_armor_preview(short row, short x, short y, short width, short height);
+/* the player turns it (radians), closer (more than 1 looks nearer) and up it */
+void echo_armor_preview_move(real turn, real closer, real up);
 /* with it, a picture of one of a row's pieces */
 void echo_armor_picture(short row, short choice, boolean focused, rectangle2d const *bounds);
 /* (render_frame) */

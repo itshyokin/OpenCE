@@ -33,7 +33,7 @@ The dedicated server ballot. The list owns focus and click targets
 unsigned long system_milliseconds(void);
 void menus_map_display_name(char const *map_name, wchar_t *text, short size);
 
-#define MENU_BLUE 0xFF2896FFUL
+#define MENU_BLUE 0xFFD2DCE6UL
 
 /* ---------- shared lobby panels */
 
@@ -166,7 +166,7 @@ void menu_draw_selected_text(rectangle2d const *bounds, wchar_t const *text, rea
 	short i;
 
 	draw_string_get_color(&saved);
-	pixel32_to_real_argb_color(0xFF168AFF, &ink_color);
+	pixel32_to_real_argb_color(0xFFFFB03A, &ink_color);
 	for (i = 0; i < NUMBEROF(blur); i++)
 	{
 		ink_color.alpha = saved.alpha * blur[i].alpha / 255.0f;

@@ -32,7 +32,7 @@
 		<child widget="main_menu/mods/op_mod_11" x="20" y="373"/>
 		<child widget="main_menu/mods/button_bar" y="414"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_1" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd_top" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_1" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd_top" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -42,7 +42,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_2" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_2" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -52,7 +52,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_3" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_3" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -62,7 +62,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_4" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_4" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -72,7 +72,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_5" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_5" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -82,7 +82,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_6" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_6" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -92,7 +92,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_7" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_7" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -102,7 +102,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_8" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_8" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -112,7 +112,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_9" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_9" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -122,7 +122,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_10" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_10" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -132,7 +132,7 @@
 		<child widget="main_menu/mods/mod_name" x="34"/>
 		<child widget="main_menu/mods/mod_state" x="318"/>
 	</widget>
-	<widget name="main_menu/mods/op_mod_11" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/mods/op_mod_11" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port mods toggle"/>
 		<on event="start" run="port mods toggle"/>
 		<on event="left" run="port mods move up"/>
@@ -144,9 +144,9 @@
 	</widget>
 	<widget name="main_menu/mods/mod_status" controller="1" width="24" height="24" bitmap="mods/status">
 	</widget>
-	<widget name="main_menu/mods/mod_name" type="text" controller="1" width="284" height="22" font="ui\large_ui" color="#FF2896FF" text_y="4">
+	<widget name="main_menu/mods/mod_name" type="text" controller="1" width="284" height="22" font="ui\large_ui" color="#FFD2DCE6" text_y="4">
 	</widget>
-	<widget name="main_menu/mods/mod_state" type="text" controller="1" width="66" height="22" font="ui\large_ui" color="#FF2896FF" align="center" text_y="4" text_flags="no_focus_test">
+	<widget name="main_menu/mods/mod_state" type="text" controller="1" width="66" height="22" font="ui\large_ui" color="#FFD2DCE6" align="center" text_y="4" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/mods/mod_details" width="640" height="480">
 		<child widget="main_menu/mods/mod_details_name"/>
@@ -157,7 +157,7 @@
 	</widget>
 	<widget name="main_menu/mods/mod_details_status" controller="1" left="411" top="132" width="16" height="16" bitmap="mods/status_small">
 	</widget>
-	<widget name="main_menu/mods/mod_details_text" type="text" controller="1" left="412" top="130" width="200" height="272" font="ui\small_ui" color="#FF2896FF">
+	<widget name="main_menu/mods/mod_details_text" type="text" controller="1" left="412" top="130" width="200" height="272" font="ui\small_ui" color="#FFD2DCE6">
 	</widget>
 	<widget name="main_menu/mods/button_bar" type="column_list" width="640" height="28" flags="pass_unhandled_to_focused_child left_right_tabs_items">
 		<child widget="main_menu/mods/button_up" y="1"/>

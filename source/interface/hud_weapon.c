@@ -86,6 +86,7 @@ symbols in this file:
 
 #include <math.h>
 #include <string.h>
+#include "echo_hud.h" /* port: port/linux/game/echo_hud.c */
 
 /* ---------- constants */
 
@@ -2141,6 +2142,8 @@ void hud_render_weapon_interface(
 				hud_index,
 				&weapon_state);
 			/* port: keep MCC child and inherited HUD components in one safe frame. */
+			if (!echo_hud_active()) /* port: Echo Ops' own (port/linux/game/echo_hud.c) */
+			{
 			mcc_hud_weapon_frame_begin(hud_index);
 			render_weapon_hud(
 				hud_index,
@@ -2151,6 +2154,7 @@ void hud_render_weapon_interface(
 				NULL,
 				NULL);
 			mcc_hud_weapon_frame_end(); /* port: do not affect later HUD draws. */
+			}
 			play_weapon_hud_sounds(
 				player->local_player_index,
 				hud_index,
@@ -2168,9 +2172,10 @@ void hud_render_weapon_interface(
 			&weapon_state);
 	}
 
-	render_grenade_hud(
-		player->local_player_index,
-		player->unit_index);
+	if (!echo_hud_active())
+		render_grenade_hud(
+			player->local_player_index,
+			player->unit_index);
 	if (player->local_player_index != NONE)
 	{
 		get_hud_state(player->local_player_index)->last_weapon_index = weapon_index;

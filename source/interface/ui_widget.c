@@ -1885,6 +1885,16 @@ static void draw_bitmap_rectangle(
 	return;
 }
 
+/* port: a part of a picture in a color (port/linux/game/echo_hud.c) */
+void draw_bitmap_part(
+	struct bitmap_data *bitmap,
+	rectangle2d *bounds,
+	rectangle2d *source,
+	pixel32 color)
+{
+	draw_bitmap_rectangle(bitmap, bounds, source, NULL, color, TRUE, TRUE);
+}
+
 /* port: keep the original drawing contract for the game's callers */
 void draw_bitmap_in_rect(
 	struct bitmap_data *bitmap,
@@ -7599,6 +7609,12 @@ static void ui_widgets_process_mouse(
 	/* the virtual keyboard takes the pointer's clicks itself; a click that
 	closes it (Done) is not also a click on the menu behind */
 	keyboard_active = virtual_keyboard_active();
+	/* port: a drag or the wheel over Echo Ops' Spartan turns it */
+	if (pointer_active && !keyboard_active && !pointer.touch &&
+		pc_menu_armor_pointer(ui_mouse_menu(), pointer.x, pointer.y, pointer.held != 0, pointer.wheel_steps))
+	{
+		pointer.wheel_steps = 0;
+	}
 	/* port: a drag scrolls the list it began in, even after the finger
 	has left the chat or lifted (touch_menu.c retains the down point) */
 	if (pointer_active && !keyboard_active && pointer.wheel_steps)
@@ -8254,6 +8270,9 @@ void render_ui_widgets(
 		local_player_index == NONE ? 0 : local_player_index;
 	if (bink_playback_ui_rendering_inhibited())
 		return;
+	/* port: Echo Ops' picture behind the main menu */
+	if (we_are_at_the_main_menu && first_players_render)
+		pc_menu_backdrop_draw();
 	if (!virtual_keyboard_active())
 	{
 		local_player_index = PIN(

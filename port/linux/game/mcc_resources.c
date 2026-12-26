@@ -408,6 +408,8 @@ static int mcc_resources_inspect(char const *name,struct mcc_cache_source const 
             runtime.report.problem_detail,(unsigned long)runtime.report.problem_tag,(unsigned long)runtime.report.problem_location);
         goto done;
     }
+    /* (as its loading does: a stock level needs no samples of its own) */
+    mcc_resources_silence(&runtime);
     ok=mcc_resources_select(&runtime,raw);
     problem="The required MCC resources could not be checked. See debug.txt for the failing check.";
     if (ok && digest) ok=mcc_resources_fingerprint(&runtime,digest);

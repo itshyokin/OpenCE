@@ -1482,10 +1482,17 @@ static boolean level_list_initialize(struct widget_instance *list, short control
 	}
 	else
 	{
-		level_list.kind = MAP_KIND_SINGLEPLAYER;
-		level_list.chosen = level;
-		level_list.first = map_kind_first(level, NUMBER_OF_SINGLE_PLAYER_LEVELS, menu_map_selection_rows());
-		map_kind_focus(list, level_list.first, level_list.chosen);
+		/* (Echo Ops plays MCC's levels and its own) */
+		level_list.kind = MAP_KIND_MCC_SINGLEPLAYER;
+		mcc_map_browser_open(&mcc_solo_browser, TRUE);
+		mcc_browser_focus(list, &mcc_solo_browser, &mcc_solo_list.first, &mcc_solo_list.chosen);
+		if (!mcc_solo_browser.count)
+		{
+			level_list.kind = MAP_KIND_SINGLEPLAYER;
+			level_list.chosen = level;
+			level_list.first = map_kind_first(level, NUMBER_OF_SINGLE_PLAYER_LEVELS, menu_map_selection_rows());
+			map_kind_focus(list, level_list.first, level_list.chosen);
+		}
 	}
 	return TRUE;
 }
@@ -1579,10 +1586,10 @@ static boolean echo_playtest(short controller)
 can change and each of its colors, whose pop-up has every choice as a picture
 or a swatch, and the Spartan beside them (echo_armor.c) */
 
-#define ARMOR_PREVIEW_X 420
-#define ARMOR_PREVIEW_Y 74
-#define ARMOR_PREVIEW_WIDTH 200
-#define ARMOR_PREVIEW_HEIGHT 328
+#define ARMOR_PREVIEW_X 416
+#define ARMOR_PREVIEW_Y 71
+#define ARMOR_PREVIEW_WIDTH (224 + (short)halo_screen_ui_offset_current_menu())
+#define ARMOR_PREVIEW_HEIGHT 341
 
 /* the pop-up's choices */
 #define ARMOR_PICKER_X 24
@@ -1595,6 +1602,12 @@ or a swatch, and the Spartan beside them (echo_armor.c) */
 static short sibling_index(struct widget_instance *widget);
 static struct widget_instance *screen_of(struct widget_instance *widget);
 void pc_menu_widget_set_size(long tag, short width, short height);
+
+/* how much wider than the menus' 640 the screen is at each side */
+static long halo_screen_ui_offset_current_menu(void)
+{
+	return MAX((halo_screen_width() - 640) / 2, 0);
+}
 
 static struct
 {
@@ -1694,6 +1707,55 @@ static boolean armor_move(struct widget_instance *list, struct event_record cons
 	return TRUE;
 }
 
+/* a frame of looking at the Spartan with the right stick (round it, and up and
+down it) and the triggers (closer and farther) */
+static void armor_look(short controller)
+{
+	static unsigned long before;
+	unsigned long now = system_milliseconds();
+	real seconds = MIN(now - before, 100UL) * .001f, x, y, near_far;
+	struct gamepad_state const *pad = input_get_gamepad_state(controller);
+
+	before = now;
+	if (!pad)
+		return;
+	x = pad->sticks[_gamepad_stick_right].x / 32767.f;
+	y = pad->sticks[_gamepad_stick_right].y / 32767.f;
+	near_far = (pad->analog_buttons[_gamepad_analog_button_right_trigger] -
+		pad->analog_buttons[_gamepad_analog_button_left_trigger]) / 255.f;
+	x = x > -.2f && x < .2f ? 0.f : x;
+	y = y > -.2f && y < .2f ? 0.f : y;
+	echo_armor_preview_move(x * seconds * 3.2f, 1.f + near_far * seconds * 1.6f, y * seconds * .9f);
+}
+
+/* (the mouse: a drag from the Spartan turns it and moves up and down it, and
+the wheel over it looks closer) */
+boolean pc_menu_armor_pointer(struct widget_instance *screen, short x, short y, boolean held, long steps)
+{
+	static boolean dragging, held_before;
+	static short x_before, y_before;
+	boolean over = x >= ARMOR_PREVIEW_X && x < ARMOR_PREVIEW_X + ARMOR_PREVIEW_WIDTH &&
+		y >= ARMOR_PREVIEW_Y && y < ARMOR_PREVIEW_Y + ARMOR_PREVIEW_HEIGHT;
+	boolean ours = screen && screen->name && pc_menu_tag(screen->definition_tag_index) &&
+		(!strcmp(screen->name, "spartan_screen") || !strcmp(screen->name, "armor_picker_screen"));
+
+	if (!held || !ours)
+		dragging = FALSE;
+	else if (!held_before)
+		dragging = over;
+	else if (dragging)
+	{
+		echo_armor_preview_move((x - x_before) * .012f, 1.f, (y - y_before) / (real)ARMOR_PREVIEW_HEIGHT);
+	}
+	held_before = held;
+	x_before = x;
+	y_before = y;
+	if (!ours || !over || !steps)
+		return FALSE;
+	echo_armor_preview_move(0.f, steps > 0 ? 1.15f : 1.f / 1.15f, 0.f);
+	return TRUE;
+}
+
 /* "port armor update" */
 static void armor_update(struct widget_instance *list)
 {
@@ -1721,6 +1783,7 @@ static void armor_update(struct widget_instance *list)
 	{
 		short focused = armor_row(list->focused_child);
 
+		armor_look(controller_of(list));
 		echo_armor_preview(focused == NONE ? _echo_armor_row_body : focused, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y,
 			ARMOR_PREVIEW_WIDTH, ARMOR_PREVIEW_HEIGHT);
 	}
@@ -1794,6 +1857,40 @@ static boolean armor_choose(void)
 	return armor_picker.row != NONE && echo_armor_choose(armor_picker.row, armor_picker.focused);
 }
 
+/* "port echo main update": the main menu's Spartan, beside its rows */
+static void echo_main_update(void)
+{
+	if (echo_armor_available())
+		echo_armor_preview(NONE, 285, 30, 250, 450);
+}
+
+/* the picture behind the menus, over the whole screen, moving slowly
+(render_ui_widgets, before them) */
+void pc_menu_backdrop_draw(void)
+{
+	struct bitmap_data *picture = menu_panel_bitmap("pc\\echo\\backdrop", 0);
+	long extra = halo_screen_ui_offset_current_menu();
+	real aspect = (640 + 2 * extra) / 480.f, width, height, time = system_milliseconds() * .001f;
+	rectangle2d box, source;
+
+	if (!picture)
+		return;
+	/* (it is 16 by 9, in a frame of 1024 by 512) */
+	width = .955f;
+	height = width * (16.f / 9.f) / aspect;
+	if (height > .955f)
+	{
+		width *= .955f / height;
+		height = .955f;
+	}
+	source.x0 = (short)(((1.f - width) * (.5f + .5f * (real)sin(time * .045f))) * 1024.f);
+	source.y0 = (short)(((1.f - height) * (.5f + .4f * (real)sin(time * .031f))) * 512.f);
+	source.x1 = (short)(source.x0 + width * 1024.f);
+	source.y1 = (short)(source.y0 + height * 512.f);
+	set_rectangle2d(&box, -extra, 0, (short)(640 + extra), 480);
+	draw_bitmap_in_rect(picture, &box, &source, NULL, 0xFFFFFFFF, NULL, TRUE);
+}
+
 /* "port armor closed": nothing is tried on any more */
 static void armor_picker_closed(void)
 {
@@ -1841,7 +1938,7 @@ static void armor_picker_update(struct widget_instance *list)
 	}
 	else
 	{
-		armor_picker.columns = 4;
+		armor_picker.columns = 3;
 		armor_picker.rows = 3;
 	}
 	shown = (short)(armor_picker.columns * armor_picker.rows);
@@ -1881,6 +1978,7 @@ static void armor_picker_update(struct widget_instance *list)
 	armor_words(screen, "armor_picker_name", value);
 	sprintf(count, "%d / %d", armor_picker.focused + 1, armor_picker.count);
 	armor_words(screen, "armor_picker_count", count);
+	armor_look(controller_of(list));
 	echo_armor_preview(armor_picker.row, ARMOR_PREVIEW_X, ARMOR_PREVIEW_Y, ARMOR_PREVIEW_WIDTH, ARMOR_PREVIEW_HEIGHT);
 }
 
@@ -1899,7 +1997,7 @@ static boolean armor_picker_draw(struct widget_instance *widget, rectangle2d con
 	boolean focused = choice == armor_picker.focused;
 	unsigned long rgb;
 	rectangle2d bounds = *drawn;
-	pixel32 edge = focused ? 0xFFFFFFFF : 0xFF1F5FA0;
+	pixel32 edge = focused ? 0xFFFFB03A : 0xFF4A5866;
 	short thick = focused ? 2 : 1;
 
 	if (!widget->parent || !widget->parent->name || strcmp(widget->parent->name, "armor_picker_list") ||
@@ -1937,9 +2035,9 @@ static boolean armor_picker_draw(struct widget_instance *widget, rectangle2d con
 
 		if (rows > armor_picker.rows)
 		{
-			armor_quad(x, y, (short)(x + 4), (short)(y + ARMOR_PICKER_HEIGHT), 0xFF0D2440);
+			armor_quad(x, y, (short)(x + 4), (short)(y + ARMOR_PICKER_HEIGHT), 0xFF1C242D);
 			armor_quad(x, (short)(y + ARMOR_PICKER_HEIGHT * armor_picker.first / rows), (short)(x + 4),
-				(short)(y + ARMOR_PICKER_HEIGHT * (armor_picker.first + armor_picker.rows) / rows), 0xFF2896FF);
+				(short)(y + ARMOR_PICKER_HEIGHT * (armor_picker.first + armor_picker.rows) / rows), 0xFFFFB03A);
 		}
 	}
 	return TRUE;
@@ -4706,6 +4804,9 @@ static boolean map_selection_change(struct widget_instance *screen, boolean cate
 		return list && !category && gametype_selection_change(list, tab);
 	if (!list || map_selection_difficulty(solo) || (category && (solo || !map_list.hosting)))
 		return FALSE;
+	/* (two of the formats: Halo's own maps and Echo Ops') */
+	if (!category && (tab < 0 || tab > 2 || tab == 1))
+		tab = map_kind_mcc(solo ? level_list.kind : map_list.kind) ? 0 : 2;
 	previous = solo ? level_list.kind : map_list.kind;
 	kind = map_kind_tab(previous, category, tab);
 	if (kind == previous)
@@ -10015,13 +10116,13 @@ static boolean join4_text(struct widget_instance *widget, rectangle2d const *bou
 		return FALSE;
 	line.y1 = line.y0 + 20;
 	menu_panel_label(&line, choosing ? L"Choose a Profile" : L"Profile Selected",
-		FALSE, MENU_PANEL_CENTER, 1.0f, 0xFF2896FF);
+		FALSE, MENU_PANEL_CENTER, 1.0f, 0xFFD2DCE6);
 	offset_rectangle2d(&line, 0, 39);
 	menu_panel_prompt(&line, BUTTON_A, port, L"Press", choosing ? L"to select." : L"after", FALSE);
 	if (!choosing)
 	{
 		offset_rectangle2d(&line, 0, 24);
-		menu_panel_label(&line, L"selecting a profile.", FALSE, MENU_PANEL_CENTER, 1.0f, 0xFF2896FF);
+		menu_panel_label(&line, L"selecting a profile.", FALSE, MENU_PANEL_CENTER, 1.0f, 0xFFD2DCE6);
 	}
 	return TRUE;
 }
@@ -11868,6 +11969,8 @@ void pc_menu_game_data_function_invoke(
     }
 	else if (!strcmp(name, "port armor update"))
 		armor_update(widget);
+	else if (!strcmp(name, "port echo main update"))
+		echo_main_update();
 	else if (!strcmp(name, "port armor picker update"))
 		armor_picker_update(widget);
 	else if (!strcmp(name, "port mods update") && !menu_mods_community())

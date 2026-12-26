@@ -378,7 +378,7 @@ $("#go").onclick = async () => {
 				/* (a material that is there keeps the changes made to it) */
 				if (n.endsWith(".material.toml")) { try { const t = await (await (await d.getFileHandle(n)).getFile()).text(); if (/bump_map|"visor"|"lights"/.test(t)) return; } catch {} }
 				const w = await (await d.getFileHandle(n, {create: true})).createWritable(); await w.write(b); await w.close(); },
-			chief: false,
+			chief: false, only: ["mjolnir", "mark_v", "spartan_iv", "air_assault", "eva", "odst", "scout"],
 			say: (t, part, has) => { $("#bar").value = part; say(part < 1 ? (part ? "Importing " + t : t) : t);
 				if (has && has.length) { const li = document.createElement("li"), s = document.createElement("small"); li.textContent = t; s.textContent = has.length === 6 ? "every piece" : has.map(x => x.replace("_", " ")).join(", "); li.append(s); $("#sets").append(li); } return new Promise(f => setTimeout(f)); }
 		});

@@ -44,6 +44,7 @@ unsigned int controller_remap_pressed(short port, unsigned int mask);
 int controller_remap_connected(short port);
 int controller_remap_button_held(short port, int button);
 int controller_remap_sprint_held(short port);
+int controller_remap_sprint_bound(short port);
 int controller_remap_camera_cycle(short port, int fast);
 int controller_remap_talk(void);
 void controller_remap_movement(short port, float *forward, float *strafe);

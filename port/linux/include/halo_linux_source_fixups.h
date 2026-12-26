@@ -139,7 +139,9 @@ unsigned char pc_menu_join_update(struct widget_instance *screen);
 unsigned char pc_menu_browser_star_click(struct widget_instance *widget, short x);
 unsigned char pc_menu_lobby_scroll(struct widget_instance *screen, short x, short y, short steps);
 unsigned char pc_menu_map_vote_scroll(struct widget_instance *widget, long steps);
+void pc_menu_backdrop_draw(void);
 unsigned char pc_menu_armor_picker_scroll(struct widget_instance *widget, long steps);
+unsigned char pc_menu_armor_pointer(struct widget_instance *screen, short x, short y, unsigned char held, long steps);
 /* names a model lighting vertex program, whose draws can be lit for each
 pixel (port/linux/src/d3d8_gl.c, display.per_pixel_lighting) */
 void halo_vertex_shader_lighting(unsigned long handle);

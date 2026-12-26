@@ -121,13 +121,17 @@ static float sun_scope_distance(void)
         {
             struct collision_result hit;
             real_vector3d ray;
-            float limit = MIN(96.f,36.f*magnification);
+            /* (not past where the wide map is at full strength: a brighter
+               patch would follow the reticle over the baked light) */
+            float limit = MIN(.6f*MODERN_SUN_OUTER_RADIUS-20.f,36.f*magnification);
             unsigned long flags = FLAG(_collision_test_front_facing_surfaces_bit) |
                 FLAG(_collision_test_ignore_invisible_surfaces_bit) | FLAG(_collision_test_structure_bit) |
                 FLAG(_collision_test_objects_bit) | _collision_test_objects_all_types_flags;
             scale_vector3d(&render.camera.forward,limit,&ray);
             if (collision_test_vector(flags,&render.camera.position,&ray,unit,&hit))
                 target = PIN(hit.t,0.f,1.f)*limit;
+            else
+                target = limit;
         }
         float catchup = 4.f*(elapsed-1);
         state->previous = state->distance + PIN(target-state->distance,-catchup,catchup);
@@ -225,7 +229,7 @@ static void sun_prepare(void)
         if (reach > radius)
         {
             float wide_along = dot_product3d(axis,(real_vector3d const *)&wide_focus);
-            float wide_snapped = floorf(wide_along / 4.5f + .5f) * 4.5f;
+            float wide_snapped = floorf(wide_along / (reach / 8.f) + .5f) * (reach / 8.f);
             region[8+i] = wide_snapped - snapped;
             point_from_line3d(&far_origin,axis,wide_snapped,&far_origin);
             region[12+i] = (along-wide_along)/radius;

@@ -141,6 +141,7 @@ void platform_ui_pointer_set_active(BOOL active);
 /* pointer receives what the pointer did since the last call; returns
 nonzero while a menu is up (platform_ui_pointer_set_active) */
 BOOL platform_ui_pointer_read(struct platform_ui_pointer *pointer);
+BOOL platform_ui_pointer_held(void);
 
 /* returns the window's size in the units that pointer positions come in,
 which differ from the drawable's pixels on displays that scale */

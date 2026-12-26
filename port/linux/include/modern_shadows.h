@@ -38,6 +38,9 @@ enum { SUN_TILE_NEAR = 1, SUN_TILE_FAR = 2, SUN_TILE_DETAIL = 4, SUN_TILES_CACHE
 /* The filter border is part of the projection and its world-space texel grid. */
 static inline float modern_sun_detail_extent(float radius) { return radius * 1.04f; }
 int modern_environment_sun_begin(const float frame[16], const float far_origin[3], float radius, const float region[16], const float detail[2], float *object_detail_radius, const float eye[3], const float close[3], const float contact[3], int reusable, int sky, int soft);
+/* the wide sun map covers this far about the camera: most of a level, so that
+the added sunlight has no edge that a scope would drag about */
+#define MODERN_SUN_OUTER_RADIUS 108.f
 float modern_environment_sun_outer_radius(float near_radius);
 float modern_environment_sun_detail_radius(void);
 float modern_environment_sun_contact_extent(float inner, float range);

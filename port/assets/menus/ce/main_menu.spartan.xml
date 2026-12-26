@@ -11,6 +11,9 @@
 		<on event="back" back="true"/>
 		<child widget="main_menu/spartan/armor_list"/>
 		<child widget="main_menu/spartan/header_spartan"/>
+		<child widget="main_menu/spartan/armor_hint"/>
+	</widget>
+	<widget name="main_menu/spartan/armor_hint" type="text" controller="1" left="26" top="419" width="470" height="20" text="RIGHT STICK OR DRAG: TURN      TRIGGERS OR WHEEL: ZOOM" font="ui\small_ui" color="#FF96A6B6" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/spartan/header_spartan" controller="1" left="35" top="11" width="363" height="59" bitmap="main_menu/spartan/header_spartan">
 	</widget>
@@ -20,19 +23,20 @@
 		<on event="down" run="port armor move"/>
 		<on event="stick_up" run="port armor move"/>
 		<on event="stick_down" run="port armor move"/>
-		<child widget="main_menu/spartan/armor_row_0" x="20" y="80"/>
-		<child widget="main_menu/spartan/armor_row_1" x="20" y="114"/>
-		<child widget="main_menu/spartan/armor_row_2" x="20" y="148"/>
-		<child widget="main_menu/spartan/armor_row_3" x="20" y="182"/>
-		<child widget="main_menu/spartan/armor_row_4" x="20" y="216"/>
-		<child widget="main_menu/spartan/armor_row_5" x="20" y="250"/>
-		<child widget="main_menu/spartan/armor_row_6" x="20" y="284"/>
-		<child widget="main_menu/spartan/armor_row_7" x="20" y="318"/>
-		<child widget="main_menu/spartan/armor_row_8" x="20" y="352"/>
+		<child widget="main_menu/spartan/armor_row_0" x="20" y="77"/>
+		<child widget="main_menu/spartan/armor_row_1" x="20" y="108"/>
+		<child widget="main_menu/spartan/armor_row_2" x="20" y="139"/>
+		<child widget="main_menu/spartan/armor_row_3" x="20" y="170"/>
+		<child widget="main_menu/spartan/armor_row_4" x="20" y="201"/>
+		<child widget="main_menu/spartan/armor_row_5" x="20" y="232"/>
+		<child widget="main_menu/spartan/armor_row_6" x="20" y="263"/>
+		<child widget="main_menu/spartan/armor_row_7" x="20" y="294"/>
+		<child widget="main_menu/spartan/armor_row_8" x="20" y="325"/>
+		<child widget="main_menu/spartan/armor_row_9" x="20" y="356"/>
 		<child widget="main_menu/spartan/button_bar" y="414"/>
 		<child widget="main_menu/spartan/armor_none" x="30" y="90"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_0" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd_top" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_0" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd_top" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -41,7 +45,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_1" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_1" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -50,7 +54,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_2" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_2" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -59,7 +63,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_3" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_3" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -68,7 +72,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_4" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_4" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -77,7 +81,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_5" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_5" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -86,7 +90,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_6" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_6" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -95,7 +99,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_7" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_7" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -104,7 +108,7 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_row_8" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FF2896FF">
+	<widget name="main_menu/spartan/armor_row_8" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
 		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
 		<on event="right" run="port armor next"/>
@@ -113,9 +117,18 @@
 		<child widget="main_menu/spartan/armor_label" x="12"/>
 		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_label" type="text" width="172" height="28" font="ui\small_ui" color="#FF7FB4FF" text_y="6">
+	<widget name="main_menu/spartan/armor_row_9" width="390" height="28" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/sel_list_item_bkd" color="#FFD2DCE6">
+		<on event="a" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="start" run="port armor open" open="main_menu/spartan/armor_picker/armor_picker_screen"/>
+		<on event="right" run="port armor next"/>
+		<on event="left" run="port armor previous"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+		<child widget="main_menu/spartan/armor_label" x="12"/>
+		<child widget="main_menu/spartan/armor_value" x="186"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_value" type="text" width="194" height="28" font="ui\small_ui" color="#FF2896FF" align="right" text_y="6">
+	<widget name="main_menu/spartan/armor_label" type="text" width="172" height="28" font="ui\small_ui" color="#FF96A6B6" text_y="6">
+	</widget>
+	<widget name="main_menu/spartan/armor_value" type="text" width="194" height="28" font="ui\small_ui" color="#FFD2DCE6" align="right" text_y="6">
 	</widget>
 	<widget name="main_menu/spartan/armor_none" type="text" width="370" height="120" font="ui\small_ui" color="#FFB0C8E0" text="No armor was found. Extract the\nEcho Ops armor into the game's mods\nfolder, then start the game again.">
 	</widget>
@@ -132,12 +145,13 @@
 		<child widget="main_menu/spartan/armor_picker/armor_picker_title"/>
 		<child widget="main_menu/spartan/armor_picker/armor_picker_name"/>
 		<child widget="main_menu/spartan/armor_picker/armor_picker_count"/>
+		<child widget="main_menu/spartan/armor_hint"/>
 	</widget>
-	<widget name="main_menu/spartan/armor_picker/armor_picker_title" type="text" controller="1" left="35" top="32" width="363" height="34" font="ui\large_ui" color="#FF2896FF" text_flags="no_focus_test">
+	<widget name="main_menu/spartan/armor_picker/armor_picker_title" type="text" controller="1" left="35" top="32" width="363" height="34" font="ui\large_ui" color="#FFD2DCE6" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/spartan/armor_picker/armor_picker_name" type="text" controller="1" left="26" top="376" width="280" height="28" font="ui\large_ui" color="#FFFFFFFF" text_flags="no_focus_test">
 	</widget>
-	<widget name="main_menu/spartan/armor_picker/armor_picker_count" type="text" controller="1" left="306" top="380" width="96" height="24" font="ui\small_ui" color="#FF7FB4FF" align="right" text_flags="no_focus_test">
+	<widget name="main_menu/spartan/armor_picker/armor_picker_count" type="text" controller="1" left="306" top="380" width="96" height="24" font="ui\small_ui" color="#FF96A6B6" align="right" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/spartan/armor_picker/armor_picker_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child">
 		<data input="port armor picker update"/>

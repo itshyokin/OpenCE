@@ -685,20 +685,25 @@ static const struct config_setting config_settings[] =
 		"in campaign and split screen, not yet in network games." },
 	{ "game.sprint_multiplier", _config_real, "1.1", "HALO_SPRINT_MULTIPLIER", _environment_value, _platform_all,
 		"How much faster than running a sprint is (1.0 to 2.0)." },
-	{ "armor.helmet", _config_string, "\"chief\"", "HALO_ARMOR_HELMET", _environment_value, _platform_all,
+	{ "display.hud", _config_string, "\"echo\"", "HALO_HUD", _environment_value, _platform_all,
+		"\"echo\": Echo Ops' HUD for one player's screen. \"level\": the one that\n"
+		"each level has, as in split screen." },
+	{ "armor.helmet", _config_string, "\"mjolnir\"", "HALO_ARMOR_HELMET", _environment_value, _platform_all,
 		"Echo Ops: your Spartan's pieces, by the names of the files in a mod's\n"
 		"tags/characters/echo_ops/armor. The main menu's SPARTAN sets them." },
 	{ "armor.body", _config_string, "\"male\"", "HALO_ARMOR_BODY", _environment_value, _platform_all,
 		"\"male\" or \"female\". The helmets are the same." },
-	{ "armor.shoulder_left", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_LEFT", _environment_value, _platform_all,
+	{ "armor.shoulder_left", _config_string, "\"mjolnir\"", "HALO_ARMOR_SHOULDER_LEFT", _environment_value, _platform_all,
 		"" },
-	{ "armor.shoulder_right", _config_string, "\"chief\"", "HALO_ARMOR_SHOULDER_RIGHT", _environment_value, _platform_all,
+	{ "armor.shoulder_right", _config_string, "\"mjolnir\"", "HALO_ARMOR_SHOULDER_RIGHT", _environment_value, _platform_all,
 		"" },
-	{ "armor.chest", _config_string, "\"chief\"", "HALO_ARMOR_CHEST", _environment_value, _platform_all,
+	{ "armor.chest", _config_string, "\"mjolnir\"", "HALO_ARMOR_CHEST", _environment_value, _platform_all,
+		"" },
+	{ "armor.arms", _config_string, "\"mjolnir\"", "HALO_ARMOR_ARMS", _environment_value, _platform_all,
 		"" },
 	{ "armor.primary_color", _config_string, "\"#5E6B45\"", "HALO_ARMOR_PRIMARY_COLOR", _environment_value, _platform_all,
 		"The armor's colors, as \"#RRGGBB\"." },
-	{ "armor.secondary_color", _config_string, "\"#4D4D4D\"", "HALO_ARMOR_SECONDARY_COLOR", _environment_value, _platform_all,
+	{ "armor.secondary_color", _config_string, "\"#A79469\"", "HALO_ARMOR_SECONDARY_COLOR", _environment_value, _platform_all,
 		"" },
 	{ "armor.visor_color", _config_string, "\"#F0A438\"", "HALO_ARMOR_VISOR_COLOR", _environment_value, _platform_all,
 		"" },
@@ -734,7 +739,7 @@ static const struct config_setting config_settings[] =
 	{ "display.viewmodel_shield", _config_boolean, "false", "HALO_VIEWMODEL_SHIELD", _environment_value, _platform_all,
 		"The energy shield's flare on the first-person arms too, as on the body\n"
 		"(the stock game draws it on the body only)." },
-	{ "display.first_person_legs", _config_boolean, "false", "HALO_FIRST_PERSON_LEGS", _environment_value, _platform_all,
+	{ "display.first_person_legs", _config_boolean, "true", "HALO_FIRST_PERSON_LEGS", _environment_value, _platform_all,
 		"Your own legs in first person, seen looking down: your body as others\n"
 		"see it, drawn from the waist down, moving as it moves." },
 	{ "display.environment_fixtures", _config_boolean, "false", "HALO_ENVIRONMENT_FIXTURES", _environment_value, _platform_desktop,
@@ -860,7 +865,7 @@ static const struct config_setting config_settings[] =
 	{ "game.mcc_campaigns", _config_boolean, "true", "HALO_MCC_CAMPAIGNS", _environment_value, _platform_all,
 		"Use explicit MCC campaign manifests for mission discovery, ordering and\n"
 		"progression. Reopen the map list after changing this." },
-	{ "game.workshop_maps", _config_boolean, "true", "HALO_WORKSHOP_MAPS", _environment_value, _platform_desktop,
+	{ "game.workshop_maps", _config_boolean, "false", "HALO_WORKSHOP_MAPS", _environment_value, _platform_desktop,
 		"Discover installed Halo CE Steam Workshop maps. Read-only desktop\n"
 		"discovery; manually installed mcc_maps packages always remain available." },
 	{ "game.mcc_collections", _config_boolean, "true", "HALO_MCC_COLLECTIONS", _environment_value, _platform_all,
@@ -874,12 +879,12 @@ static const struct config_setting config_settings[] =
 		"Comma-separated IPv4 addresses system link sends its announcements to\n"
 		"instead of the local network's broadcast address (for VPNs); empty for\n"
 		"the local network." },
-	{ "network.online", _config_boolean, "true", "HALO_NET_ONLINE", _environment_value, _platform_all,
+	{ "network.online", _config_boolean, "false", "HALO_NET_ONLINE", _environment_value, _platform_all,
 		"Internet play: hosting makes an invite link (logged, and put on the\n"
 		"clipboard) that lets whoever has it join over the internet; opening a\n"
 		"link (or copying one before switching to the game) joins. Only people\n"
 		"with the invite can join. Off keeps system link to the local network." },
-	{ "network.join_from_clipboard", _config_boolean, "true", "HALO_NET_JOIN_FROM_CLIPBOARD", _environment_value,
+	{ "network.join_from_clipboard", _config_boolean, "false", "HALO_NET_JOIN_FROM_CLIPBOARD", _environment_value,
 		_platform_all,
 		"Join the game of an invite link found on the clipboard when the game\n"
 		"comes to the front." },
@@ -992,7 +997,7 @@ static const struct config_setting config_settings[] =
 		_platform_all,
 		"Playing in another's game: the most kilobytes a second this machine\n"
 		"sends of maps to other players (16 to 10240: 10 MB/s)." },
-	{ "network.map_download", _config_boolean, "true", "HALO_NET_MAP_DOWNLOAD", _environment_value, _platform_all,
+	{ "network.map_download", _config_boolean, "false", "HALO_NET_MAP_DOWNLOAD", _environment_value, _platform_all,
 		"Allow map downloads when joining. MCC asks before downloading from\n"
 		"the host. For Custom Edition, choose Community Maps for a matching\n"
 		"online download or Host to download from the game's players. The\n"
@@ -1136,7 +1141,7 @@ static const struct config_setting config_settings[] =
 		"HALO_NET_STUN", _environment_value, _platform_all,
 		"Public STUN servers that tell this machine its internet address;\n"
 		"comma-separated host:port." },
-	{ "discord.application_id", _config_string, "\"1553978809840050229\"", "HALO_DISCORD_APPLICATION",
+	{ "discord.application_id", _config_string, "\"\"", "HALO_DISCORD_APPLICATION",
 		_environment_value, _platform_desktop,
 		"The Discord application internet play invites go through while the\n"
 		"Discord desktop client runs; empty for none." },
@@ -1146,7 +1151,7 @@ static const struct config_setting config_settings[] =
 		"and a hosted game's invite; false shows only what is played\n"
 		"(\"Multiplayer\", \"Co-op\")." },
 
-	{ "update.auto", _config_boolean, "true", "HALO_UPDATE_AUTO", _environment_value, _platform_all,
+	{ "update.auto", _config_boolean, "false", "HALO_UPDATE_AUTO", _environment_value, _platform_all,
 		"Look for a new version when the game starts, and offer to update to it;\n"
 		"false never looks (the game's \"Do not ask again\" writes false here)." },
 	/* (a dedicated server's: --server, port/linux/src/server_mode.c;
@@ -1430,7 +1435,7 @@ static const struct config_setting config_settings[] =
 	{ "streamer.insults", _config_string, "\"off\"", "HALO_STREAMER_INSULTS", _environment_value, _platform_all,
 		"With streamer.enabled, the insults that are not slurs hidden: \"off\",\n"
 		"\"severe\", \"strong\" (and severe) or \"mild\" (all)." },
-	{ "crash_reports.upload", _config_string, "\"ask\"", "HALO_CRASH_REPORTS", _environment_value, _platform_windows,
+	{ "crash_reports.upload", _config_string, "\"no\"", "HALO_CRASH_REPORTS", _environment_value, _platform_windows,
 		"Send a report of each crash (a minidump and halo.log) to the developers'\n"
 		"Sentry project (port/windows/src/win32_crash.c): \"yes\" sends them, \"no\"\n"
 		"never does, \"ask\" asks at the next crash and writes the answer here." },
@@ -2656,7 +2661,7 @@ microphone or player, never asks anything, and is reached only as its
 settings say, whatever the file and the environment say of these (for this
 run: nothing of it is written) */
 /* --probe: no window, sound, update, Discord or menus' test; the
-network test's probe, and a deadline (internet play as set: on by default,
+network test's probe, and a deadline (internet play as set: off by default,
 which an invite needs) */
 static void config_apply_probe_mode(void)
 {

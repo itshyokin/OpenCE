@@ -162,7 +162,8 @@ boolean sprint_control_update(
 		sprint_pads[controller_index].sprint_held = button;
 	}
 	pressed = crouch_button_held && !sprint_pads[controller_index].crouch_held;
-	if (pressed && full && !sprint_pads[controller_index].sprinting && !sprint_unit_airborne(unit_index))
+	/* (a layout with a button for it keeps the crouch button for crouching) */
+	if (pressed && full && !controller_remap_sprint_bound(controller_index) && !sprint_pads[controller_index].sprinting && !sprint_unit_airborne(unit_index))
 	{
 		sprint_pads[controller_index].waiting = TRUE;
 		sprint_pads[controller_index].press_time = time;
@@ -174,8 +175,9 @@ boolean sprint_control_update(
 		if (!crouch_button_held || time - sprint_pads[controller_index].press_time >= SPRINT_TAP_TICKS)
 			sprint_pads[controller_index].waiting = FALSE;
 	}
+	/* (on, and off again) */
 	if (button && !sprint_pads[controller_index].sprint_held)
-		sprint_pads[controller_index].sprinting = TRUE;
+		sprint_pads[controller_index].sprinting = !sprint_pads[controller_index].sprinting;
 	/* the stick let go, a crouch, or what no one can do and sprint */
 	if (throttle->i < SPRINT_MINIMUM_THROTTLE || pressed ||
 		(unit_get(unit_index)->unit.control_flags & SPRINT_STOPPING_CONTROLS) ||

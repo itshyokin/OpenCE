@@ -20,7 +20,7 @@
 	<widget name="main_menu/multiplayer_type_select/lobby/lobby_surface" type="text" controller="1" width="640" height="480" font="ui\small_ui" text_flags="no_focus_test">
 		<data input="port lobby update"/>
 	</widget>
-	<widget name="main_menu/multiplayer_type_select/lobby/lobby_join_help" type="text" controller="1" left="355" top="446" width="275" height="24" font="ui\small_ui" color="#FF2896FF" align="right" text_y="5" text_flags="no_focus_test">
+	<widget name="main_menu/multiplayer_type_select/lobby/lobby_join_help" type="text" controller="1" left="355" top="446" width="275" height="24" font="ui\small_ui" color="#FFD2DCE6" align="right" text_y="5" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/multiplayer_type_select/lobby/lobby_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_children">
 		<data input="net splitscreen prejoin players"/>
@@ -261,7 +261,7 @@
 		<child widget="main_menu/multiplayer_type_select/coop/list_item_10" x="20" y="373"/>
 		<child widget="main_menu/multiplayer_type_select/coop/player_2_button_bar" y="414"/>
 	</widget>
-	<widget name="main_menu/multiplayer_type_select/lobby/player_profile_help" type="text" width="350" height="24" text="The new player's profile." font="ui\small_ui" color="#FF2896FF" text_y="5" text_flags="no_focus_test">
+	<widget name="main_menu/multiplayer_type_select/lobby/player_profile_help" type="text" width="350" height="24" text="The new player's profile." font="ui\small_ui" color="#FFD2DCE6" text_y="5" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/multiplayer_type_select/lobby/preview_screen" width="640" height="480" flags="pass_unhandled_to_focused_child" bitmap="bitmaps/gradient">
 		<on event="created" run="port lobby open"/>
@@ -283,7 +283,7 @@
 		<child widget="main_menu/multiplayer_type_select/lobby/lobby_pages" x="22" y="363"/>
 		<child widget="main_menu/multiplayer_type_select/lobby/preview_status" x="30" y="75"/>
 	</widget>
-	<widget name="main_menu/multiplayer_type_select/lobby/preview_status" type="text" controller="1" width="360" height="300" text="The game is gone." text_flags="no_focus_test" font="ui\large_ui" color="#FF2896FF">
+	<widget name="main_menu/multiplayer_type_select/lobby/preview_status" type="text" controller="1" width="360" height="300" text="The game is gone." text_flags="no_focus_test" font="ui\large_ui" color="#FFD2DCE6">
 	</widget>
 	<widget name="main_menu/multiplayer_type_select/lobby/preview_button_bar" type="column_list" width="640" height="28" flags="pass_unhandled_to_focused_child left_right_tabs_items">
 		<child widget="main_menu/multiplayer_type_select/lobby/preview_button_add" x="250" y="1"/>
@@ -358,7 +358,7 @@
 		<child widget="ui\shell\main_menu\multiplayer_type_select\split_screen\4way_profile_select\qtr_screen_profile_selected_text"/>
 		<child widget="ui\shell\main_menu\multiplayer_type_select\split_screen\4way_profile_select\qtr_screen_profile_selected_name"/>
 	</widget>
-	<widget name="main_menu/multiplayer_type_select/lobby/join4_hint" type="text" width="345" height="24" font="ui\small_ui" color="#FF2896FF" text_flags="no_focus_test">
+	<widget name="main_menu/multiplayer_type_select/lobby/join4_hint" type="text" width="345" height="24" font="ui\small_ui" color="#FFD2DCE6" text_flags="no_focus_test">
 	</widget>
 	<widget name="main_menu/multiplayer_type_select/lobby/community_download" width="640" height="480">
 		<on event="a" run="port community download"/>

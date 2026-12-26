@@ -25,8 +25,8 @@ Closing the list reverts changes that the player has not saved.
 #include <stdlib.h>
 #include <string.h>
 
-#define MOD_BLUE 0xFF2896FFUL
-#define MOD_LIGHT 0xFFBDDFFFUL
+#define MOD_BLUE 0xFFD2DCE6UL
+#define MOD_LIGHT 0xFFB9C4CFUL
 #define MOD_WARNING 0xFFFFD15AUL
 
 static void mods_pictures_clear(void);
@@ -191,7 +191,7 @@ static void mods_tabs(struct widget_instance *list, point2d offset, short port, 
 		else
 		{
 			menu_panel_name(&box, category ? categories[i] : tabs[i], MENU_PANEL_CENTER,
-				scale, 0xFF7EBCF0, TRUE, i == selected);
+				scale, 0xFF96A6B6, TRUE, i == selected);
 			if (i == selected)
 				continue;
 			/* (the other two categories are one step in either direction) */

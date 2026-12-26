@@ -25,7 +25,7 @@ for drawing and picking. The menu's list still owns the selection.
 char const *config_string(char const *name);
 unsigned long config_changes(void);
 
-#define SELECTION_BLUE 0xFF2896FFUL
+#define SELECTION_BLUE 0xFFD2DCE6UL
 
 enum
 {
@@ -128,8 +128,8 @@ void menu_map_selection_tab(boolean gametype, boolean category, short tab, recta
 
 static void selection_tabs(struct map_selection_view const *view, point2d offset, boolean category)
 {
-	static wchar_t const *const formats[] = { L"XBOX", L"CUSTOM EDITION", L"MCC" };
-	static wchar_t const *const banks[] = { L"STANDARD", L"OPENCE", L"CUSTOM" };
+	static wchar_t const *const formats[] = { L"HALO: CE", L"", L"ECHO OPS" };
+	static wchar_t const *const banks[] = { L"STANDARD", L"MODERN", L"CUSTOM" };
 	static wchar_t const *const categories[] = { L"CAMPAIGN", L"MULTIPLAYER" };
 	short count = category ? NUMBEROF(categories) : NUMBEROF(formats);
 	short selected = view->gametype ? view->bank : category ? !view->campaign : view->format - P2P_MAP_XBOX;
@@ -139,7 +139,7 @@ static void selection_tabs(struct map_selection_view const *view, point2d offset
 	{
 		rectangle2d box;
 		wchar_t const *label;
-		pixel32 color = 0xFF7EBCF0;
+		pixel32 color = 0xFF96A6B6;
 
 		menu_map_selection_tab(view->gametype, category, tab, &box);
 		offset_rectangle2d(&box, offset.x, offset.y);
@@ -155,7 +155,7 @@ static void selection_tabs(struct map_selection_view const *view, point2d offset
 		if (menu_xbox_selection())
 		{
 			if (category && !view->hosting && tab != selected)
-				color = 0xFF527290;
+				color = 0xFF5A6570;
 			menu_panel_name(&box, label, MENU_PANEL_CENTER, view->gametype ? 0.84f : 0.74f, color, TRUE, tab == selected);
 			continue;
 		}
@@ -168,11 +168,11 @@ static void selection_tabs(struct map_selection_view const *view, point2d offset
 
 			set_rectangle2d(&light, middle - radius, box.y0 - 2, middle + radius, box.y1 + 2);
 			if (glow)
-				draw_bitmap_in_rect(glow, &light, NULL, NULL, 0xCF168AFF, NULL, TRUE);
+				draw_bitmap_in_rect(glow, &light, NULL, NULL, 0xB0FFB03A, NULL, TRUE);
 			color = 0xFFEDFAFF;
 		}
 		else if (category && !view->hosting)
-			color = 0xFF527290;
+			color = 0xFF5A6570;
 		menu_panel_label(&box, label, TRUE, MENU_PANEL_CENTER, 0.75f, color);
 	}
 }
@@ -202,7 +202,8 @@ static void selection_picture(struct map_selection_view const *view, short index
 		menu_panel_picture(bitmap, source, &box, style, join_top, join_bottom);
 	else
 		menu_map_thumbnail(NULL, &box, style, join_top, join_bottom);
-	if (!view->solo && !view->gametype)
+	/* (which format a map is in is nothing that Echo Ops shows) */
+	if (FALSE)
 		menu_panel_map_glyph(box, view->format, SELECTION_BLUE, TRUE);
 }
 
@@ -261,7 +262,7 @@ static short selection_lines(rectangle2d box, wchar_t const *text, boolean title
 	real scale, short height)
 {
 	wchar_t line[128];
-	pixel32 color = title ? SELECTION_BLUE : 0xFFBDDFFF;
+	pixel32 color = title ? SELECTION_BLUE : 0xFFB9C4CF;
 
 	while (*text && limit > 0 && box.y0 + height <= box.y1)
 	{
@@ -282,7 +283,7 @@ static short selection_lines(rectangle2d box, wchar_t const *text, boolean title
 		if (paragraph)
 		{
 			box.y0 += 7;
-			color = 0xFF57B9FF;
+			color = 0xFFFFB03A;
 		}
 		limit--;
 	}
@@ -315,7 +316,7 @@ static void selection_details(struct map_selection_view const *view, rectangle2d
 
 		author.y0 = text.y1 - 17;
 		text.y1 -= 21;
-		menu_panel_text(&author, view->publisher, FALSE, TRUE, 0.88f, 0xFFBDDFFF);
+		menu_panel_text(&author, view->publisher, FALSE, TRUE, 0.88f, 0xFFB9C4CF);
 	}
 	selection_lines(text, view->description, FALSE, 7, 0.96f, 18);
 	x = (panel.x0 + panel.x1) / 2 - badges * 17;
@@ -519,7 +520,7 @@ void menu_map_card_draw(struct map_selection_view const *view, short row, point2
 	rectangle2d card, box;
 	short x, i;
 	wchar_t const *text = view->description;
-	pixel32 color = selected ? 0xFFBDDFFF : SELECTION_BLUE;
+	pixel32 color = selected ? 0xFFB9C4CF : SELECTION_BLUE;
 
 	selection_card_bounds(row, &card);
 	offset_rectangle2d(&card, offset.x, offset.y);
@@ -563,7 +564,7 @@ void menu_map_card_draw(struct map_selection_view const *view, short row, point2
 		rectangle2d author = box;
 
 		author.y0 = box.y1 - 17;
-		menu_panel_text(&author, view->publisher, FALSE, FALSE, 0.85f, 0xFFBDDFFF);
+		menu_panel_text(&author, view->publisher, FALSE, FALSE, 0.85f, 0xFFB9C4CF);
 		box.y1 -= 20;
 	}
 	while (*text && box.y0 + 19 <= box.y1)
@@ -587,7 +588,7 @@ void menu_map_card_draw(struct map_selection_view const *view, short row, point2
 		{
 			if (!view->campaign && !view->gametype)
 				box.y0 = MAX(box.y0, box.y1 - 40);
-			color = 0xFFBDDFFF;
+			color = 0xFFB9C4CF;
 		}
 	}
 }
@@ -655,12 +656,12 @@ static void player_cards(struct player_selection_view const *view, point2d offse
 					boolean paragraph;
 					wchar_t const *rest = selection_line(values[i], line, FALSE, box.x1 - box.x0, 1.0f, &paragraph);
 
-					menu_panel_text(&box, line, FALSE, FALSE, 1.0f, 0xFFBDDFFF);
+					menu_panel_text(&box, line, FALSE, FALSE, 1.0f, 0xFFB9C4CF);
 					offset_rectangle2d(&box, 0, 18);
-					menu_panel_text(&box, rest, FALSE, FALSE, 1.0f, 0xFFBDDFFF);
+					menu_panel_text(&box, rest, FALSE, FALSE, 1.0f, 0xFFB9C4CF);
 				}
 				else
-					menu_panel_text(&box, values[i], FALSE, FALSE, 1.0f, 0xFFBDDFFF);
+					menu_panel_text(&box, values[i], FALSE, FALSE, 1.0f, 0xFFB9C4CF);
 			}
 		}
 	}
@@ -804,7 +805,7 @@ static void editor_option(struct map_selection_view const *view, short row, rect
 	}
 	value.x0 += 14;
 	value.x1 -= 14;
-	menu_panel_text(&value, view->values[row], FALSE, TRUE, 0.90f, 0xFFBDDFFF);
+	menu_panel_text(&value, view->values[row], FALSE, TRUE, 0.90f, 0xFFB9C4CF);
 }
 
 void menu_map_selection_draw(struct map_selection_view const *view, point2d offset)

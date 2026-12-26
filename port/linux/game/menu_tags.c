@@ -457,7 +457,7 @@ static char const *const port_game_data_input_names[] =
 	/* (the main menu's Mods) */
 	"port mods update",
 	/* (Echo Ops' SPARTAN) */
-	"port armor update", "port armor picker update",
+	"port armor update", "port armor picker update", "port echo main update",
 	"port mcc share update", "port mcc share text",
 	"port mcc downloads update", "port mcc downloads text",
 	/* (the Steam Workshop's rows: menu_functions.c's steam_update) */

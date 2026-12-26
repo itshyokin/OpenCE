@@ -25,6 +25,7 @@ keep their place and size at any field of view.
 #include "rasterizer/xbox/rasterizer_xbox.h"
 
 #include "object_mesh.h"
+#include "echo_armor.h"
 
 
 #include <string.h>
@@ -108,6 +109,90 @@ static boolean first_person_legs_node(
 			return TRUE;
 	}
 	return FALSE;
+}
+
+/* ---------- Echo Ops: with the armor (echo_armor.c), the whole body but what
+is before the eye or drawn in first person already: the head and neck are
+folded into the collar, and each arm into its shoulder */
+
+/* how far it is set back behind the eye, world units, and how tall it stands
+of its height, on the same feet: the collar would be nearer to the eye than
+the view begins */
+#define FIRST_PERSON_BODY_SET_BACK 0.085f
+#define FIRST_PERSON_BODY_HEIGHT 0.84f
+
+static boolean first_person_body_hidden(
+	char const *name,
+	boolean *arm)
+{
+	static char const *const parts[] = { "arm", "hand", "thumb", "index", "middle", "ring", "pinky" };
+	short index;
+
+	*arm = FALSE;
+	if (first_person_legs_name_has(name, "neck") || first_person_legs_name_has(name, "head"))
+		return TRUE;
+	for (index = 0; index < (short)NUMBEROF(parts); index++)
+	{
+		if (first_person_legs_name_has(name, parts[index]))
+		{
+			*arm = TRUE;
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+static real_matrix4x3 const *first_person_body_node_matrices(
+	struct object_datum const *object,
+	struct model const *model,
+	real_matrix4x3 const *nodes,
+	long count)
+{
+	real_vector3d back;
+	real_point3d feet;
+	/* (farther back looking straight down, for the legs past the chest) */
+	real set_back = FIRST_PERSON_BODY_SET_BACK +
+		.85f * PIN(-global_window_parameters.camera.forward.k - .9f, 0.f, .1f);
+	short index;
+
+	feet.x = nodes[0].position.x;
+	feet.y = nodes[0].position.y;
+	feet.z = object->object.position.z;
+	back.i = -global_window_parameters.camera.forward.i;
+	back.j = -global_window_parameters.camera.forward.j;
+	back.k = 0.f;
+	if (normalize3d(&back) <= 0.f)
+		back = *global_zero_vector3d;
+	for (index = 0; index < count; index++)
+	{
+		struct model_node const *node = TAG_BLOCK_GET_ELEMENT(&model->nodes, index, struct model_node);
+		real_matrix4x3 *matrix = &first_person_legs_matrices[index];
+		boolean arm;
+
+		*matrix = nodes[index];
+		if (first_person_body_hidden(node->name, &arm))
+		{
+			/* (to where the first of them joins the body) */
+			short joint = index, parent;
+			boolean parent_arm;
+
+			for (parent = node->parent_node_index; parent != NONE && parent < count &&
+				first_person_body_hidden(TAG_BLOCK_GET_ELEMENT(&model->nodes, parent, struct model_node)->name, &parent_arm);
+				parent = TAG_BLOCK_GET_ELEMENT(&model->nodes, parent, struct model_node)->parent_node_index)
+			{
+				joint = parent;
+			}
+			matrix->position = nodes[joint].position;
+			matrix->scale = 0.001f;
+		}
+		matrix->scale *= FIRST_PERSON_BODY_HEIGHT;
+		matrix->position.x = feet.x + (matrix->position.x - feet.x) * FIRST_PERSON_BODY_HEIGHT +
+			back.i * set_back;
+		matrix->position.y = feet.y + (matrix->position.y - feet.y) * FIRST_PERSON_BODY_HEIGHT +
+			back.j * set_back;
+		matrix->position.z = feet.z + (matrix->position.z - feet.z) * FIRST_PERSON_BODY_HEIGHT;
+	}
+	return first_person_legs_matrices;
 }
 
 /* the middle of the waist's rim in the model's space: the hips' vertices
@@ -227,6 +312,8 @@ real_matrix4x3 const *first_person_legs_node_matrices(
 	count = object->object.node_matrices.size / (long)sizeof(real_matrix4x3);
 	if (!model || count <= 0 || count > FIRST_PERSON_LEGS_MAXIMUM_NODES || model->nodes.count < count)
 		return NULL;
+	if (echo_armor_model(object_index, definition->object.model.index) != definition->object.model.index)
+		return first_person_body_node_matrices(object, model, nodes, count);
 
 	for (index = 0; index < count; index++)
 	{

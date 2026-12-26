@@ -1,16 +1,22 @@
 # Echo Ops armor
 
 SPARTAN in the main menu chooses what your Spartan wears: a male or female body,
-a helmet, each shoulder, a chest, and the primary, secondary, visor and techsuit
-colors. A on a row (or a click) opens every choice it has, the pieces as pictures
-in your colors and the colors as swatches; the Spartan beside them tries on the
-one that is pointed at, A keeps it and B goes back. Left and right change a row
-without opening it. The choice is kept in `config.toml`'s `[armor]`, where a color
-can be any `"#RRGGBB"`.
+a helmet, each shoulder, a chest, forearms, and the primary, secondary, visor and
+techsuit colors. A on a row (or a click) opens every choice it has, the pieces as
+pictures in your colors and the colors as swatches; the Spartan beside them tries
+on the one that is pointed at, A keeps it and B goes back. Left and right change
+a row without opening it. The choice is kept in `config.toml`'s `[armor]`, where a
+color can be any `"#RRGGBB"`.
 
-The arms and legs are always the default set's, Halo 4's Mark VI (its files are
-`chief`), or for the female body, which it has no pieces for, the multiplayer
-one's (`mjolnir`). The lights are off. TECHSUIT COLOR paints the panels of the suit under the armor;
+The Spartan stands still until you move it: the right stick, or a drag with the
+mouse, turns it, and the triggers, or the mouse's wheel, come closer and go back.
+Opening a row shows the part that it is about.
+
+The sets are MARK VI (Halo 4's, `mjolnir`, which is the default), MARK V, RECRUIT
+(`spartan_iv`), AIR ASSAULT, EVA, ODST and SCOUT; `offered_sets` in
+`echo_armor.c` names them, and other files in the folders are not listed. The
+Chief's own (`chief`) is kept for later. The legs are always the Mark VI's and
+the lights are off. TECHSUIT COLOR paints the panels of the suit under the armor;
 NONE leaves them black like the rest of it.
 
 Local players wear it in third person, in their shadow and in first person, on
@@ -31,9 +37,8 @@ A piece is a Halo CE `.gbxmodel` in a mod:
     mods/<mod>/tags/characters/echo_ops/armor/<slot>/<set>.gbxmodel
 
 The slots are `helmet` (with its visor), `shoulder_left`, `shoulder_right`,
-`chest`, `arms` and `legs`. The file's name is the name in the menu, with `_`
-for a space, and the menu lists what it finds, so a new file is a new choice. A
-set need not have every slot. `undersuit/techsuit.gbxmodel` is always worn, and
+`chest`, `arms` and `legs`. The menu lists the offered sets that it finds a file
+of; a new one is a line in `offered_sets`. A set need not have every slot. `undersuit/techsuit.gbxmodel` is always worn, and
 `pose.gbxmodel` is the stance of the menu's Spartan (its nodes' default places).
 
 - The vertices' nodes are found by name among the player's 59
@@ -52,6 +57,10 @@ The female body's pieces are in `female/<slot>/<set>.gbxmodel` and its suit is
 `female/undersuit/techsuit.gbxmodel`. The helmets and the first-person pieces are
 the same for both. BODY offers FEMALE when that suit is there, and then lists
 only the sets that have such pieces (Halo 4 has none for the Chief's).
+
+In first person, looking down shows your own body (`display.first_person_legs`):
+the suit, the chest and the legs, in the pose of `first_person_legs.c`. The arms
+are the first-person ones, which wear the forearms.
 
 ## The importer
 

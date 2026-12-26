@@ -1737,6 +1737,14 @@ D3DSurface *rasterizer_get_target(
 	return d3d_surface;
 }
 
+/* port: a window that keeps the picture under it (suppress_clear) begins with
+the depth of an empty one: Echo Ops' Spartan over the menus (echo_armor.c) */
+void rasterizer_window_clear_depth(
+	void)
+{
+	IDirect3DDevice8_Clear(global_d3d_device, 0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL, 0, 1.0f, 0);
+}
+
 void _rasterizer_window_begin(
 	struct rasterizer_window_begin_parameters const *parameters)
 {

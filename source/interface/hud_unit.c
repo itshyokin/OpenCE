@@ -89,6 +89,7 @@ symbols in this file:
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
+#include "echo_hud.h" /* port: port/linux/game/echo_hud.c */
 
 /* ---------- constants */
 
@@ -916,8 +917,10 @@ void hud_render_unit_interface(
 			{
 				struct unit_hud_interface_definition *hud_definition =
 					unit_hud_interface_definition_get(unit_hud_indices[unit_count]);
+				/* port: Echo Ops' own (port/linux/game/echo_hud.c) */
+				boolean echo = unit_count == 0 && echo_hud_active();
 
-				if (hud_definition->background.interface_bitmap.index != NONE)
+				if (!echo && hud_definition->background.interface_bitmap.index != NONE)
 				{
 					short draw_flags = 0;
 
@@ -937,7 +940,7 @@ void hud_render_unit_interface(
 						NONE);
 				}
 
-				if (game_engine_has_shield(player_index) &&
+				if (!echo && game_engine_has_shield(player_index) &&
 					!TEST_FLAG(
 						unit_hud_globals->script_flags,
 						_hud_panel_shield_dont_show_bit))
@@ -1057,7 +1060,9 @@ void hud_render_unit_interface(
 					}
 				}
 
-				if (!TEST_FLAG(
+				if (echo)
+					hud_state->last_body_vitality = hud_unit->object.body_vitality;
+				if (!echo && !TEST_FLAG(
 					unit_hud_globals->script_flags,
 					_hud_panel_health_dont_show_bit))
 				{
@@ -1182,7 +1187,7 @@ void hud_render_unit_interface(
 						hud_state->last_motion_sensor_flash_time = NONE;
 					}
 
-					if (hud_definition->motion_sensor.background.interface_bitmap.index != NONE)
+					if (!echo && hud_definition->motion_sensor.background.interface_bitmap.index != NONE)
 					{
 						/* port: none, unless it is drawn (its bitmap can be missing) */
 						hud_draw_last_left = NONE;
@@ -1195,7 +1200,7 @@ void hud_render_unit_interface(
 						/* port: where it is (the text chat goes above it) */
 						motion_sensor_left = hud_draw_last_left;
 					}
-					if (hud_definition->motion_sensor.foreground.interface_bitmap.index != NONE)
+					if (!echo && hud_definition->motion_sensor.foreground.interface_bitmap.index != NONE)
 					{
 						hud_draw_static_element(
 							local_player_index,
@@ -1213,6 +1218,8 @@ void hud_render_unit_interface(
 						local_player_count() > 1,
 						0.0f,
 						&corner);
+					if (echo)
+						echo_hud_motion_sensor(corner.x, corner.y);
 					motion_sensor_draw_screen(
 						local_player_index,
 						local_player_count() > 1,

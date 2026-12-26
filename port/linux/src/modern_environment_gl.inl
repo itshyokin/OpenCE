@@ -1062,7 +1062,7 @@ static void sun_fit_tile(float tile_frame[16], float tile[4], const float frame[
 
 float modern_environment_sun_outer_radius(float near_radius)
 {
-    return sun.far_available ? 36.f : near_radius;
+    return sun.far_available ? MODERN_SUN_OUTER_RADIUS : near_radius;
 }
 
 float modern_environment_sun_detail_radius(void)

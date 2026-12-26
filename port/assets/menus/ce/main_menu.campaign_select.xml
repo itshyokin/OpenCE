@@ -6,12 +6,14 @@
 		<child widget="main_menu/campaign_select/campaign_menu_select_list"/>
 	</widget>
 	<widget name="main_menu/campaign_select/campaign_menu_select_list" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_items">
+		<data input="port echo main update"/>
 		<on event="created" run="campaign menu init" branch="true"/>
 		<conditional widget="main_menu/difficulty_select/difficulty_select_list_screen" if_failed="true"/>
-		<child widget="main_menu/campaign_select/menu_item_continue" x="194" y="283"/>
-		<child widget="main_menu/campaign_select/menu_item_new_campaign" x="192" y="319"/>
-		<child widget="main_menu/campaign_select/menu_item_load_game" x="192" y="355"/>
-		<child widget="main_menu/campaign_select/menu_item_back" x="192" y="391"/>
+		<child widget="main_menu/campaign_select/menu_item_continue" x="24" y="216"/>
+		<child widget="main_menu/campaign_select/menu_item_new_campaign" x="24" y="254"/>
+		<child widget="main_menu/campaign_select/menu_item_coop" x="24" y="292"/>
+		<child widget="main_menu/campaign_select/menu_item_playtest" x="24" y="330"/>
+		<child widget="main_menu/campaign_select/menu_item_back" x="24" y="368"/>
 	</widget>
 	<widget name="main_menu/campaign_select/header_load_game" controller="1" left="35" top="11" width="605" height="59" bitmap="main_menu/campaign_select/header_load_game">
 	</widget>
@@ -19,7 +21,7 @@
 		<child widget="main_menu/current_profile_name"/>
 		<child widget="main_menu/campaign_select/load_level_right_item" x="22" y="2"/>
 	</widget>
-	<widget name="main_menu/campaign_select/load_level_right_data" type="text" controller="1" left="417" top="258" width="146" height="136" font="ui\large_ui" color="#FF2896FF">
+	<widget name="main_menu/campaign_select/load_level_right_data" type="text" controller="1" left="417" top="258" width="146" height="136" font="ui\large_ui" color="#FFD2DCE6">
 	</widget>
 	<widget name="main_menu/campaign_select/load_level_right_item" controller="1" left="406" top="75" width="162" height="326">
 		<child widget="main_menu/campaign_select/load_level_right_name"/>
@@ -29,7 +31,7 @@
 		<child widget="main_menu/solo_level_select/difficulty_indicator" x="466" y="343"/>
 		<child widget="main_menu/solo_level_select/difficulty_indicator" x="516" y="343"/>
 	</widget>
-	<widget name="main_menu/campaign_select/load_level_right_name" type="text" controller="1" left="417" top="204" width="146" height="43" string_list="main_menu/map_list" string_index="2" font="ui\large_ui" color="#FF2896FF">
+	<widget name="main_menu/campaign_select/load_level_right_name" type="text" controller="1" left="417" top="204" width="146" height="43" string_list="main_menu/map_list" string_index="2" font="ui\large_ui" color="#FFD2DCE6">
 	</widget>
 	<widget name="main_menu/campaign_select/load_level_right_pic" controller="1" left="419" top="87" width="140" height="114" bitmap="ui\shell\bitmaps\sp_levels">
 	</widget>
@@ -76,6 +78,16 @@
 	<widget name="main_menu/campaign_select/menu_item_continue" type="text" width="256" height="33" bitmap="main_menu/campaign_select/item_continue" string_list="main_menu/main_menu_options" font="ui\small_ui" color="#000080FF">
 		<on event="a" run="campaign menu continue"/>
 		<on event="start" run="campaign menu continue"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/campaign_select/menu_item_coop" type="text" width="256" height="33" bitmap="main_menu/campaign_select/item_coop">
+		<on event="a" run="port coop begin" open="main_menu/multiplayer_type_select/coop/player_2_profile_screen" branch="true"/>
+		<on event="start" run="port coop begin" open="main_menu/multiplayer_type_select/coop/player_2_profile_screen" branch="true"/>
+		<on event="left_mouse" run="mouse emit accept event"/>
+	</widget>
+	<widget name="main_menu/campaign_select/menu_item_playtest" type="text" width="256" height="33" bitmap="main_menu/menu_playtest">
+		<on event="a" run="port echo playtest" open="main_menu/difficulty_select/difficulty_select_list_screen"/>
+		<on event="start" run="port echo playtest" open="main_menu/difficulty_select/difficulty_select_list_screen"/>
 		<on event="left_mouse" run="mouse emit accept event"/>
 	</widget>
 	<widget name="main_menu/campaign_select/menu_item_load_game" type="text" width="256" height="33" bitmap="main_menu/campaign_select/item_load_game" string_list="main_menu/main_menu_options" font="ui\small_ui" color="#000080FF">

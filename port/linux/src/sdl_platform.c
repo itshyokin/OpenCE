@@ -3032,6 +3032,12 @@ void platform_ui_pointer_set_active(BOOL active)
 }
 
 /* what the pointer did since the last call; FALSE when it is not active */
+/* the left button is held: the armor's menu turns its Spartan with it */
+BOOL platform_ui_pointer_held(void)
+{
+	return (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON_LMASK) != 0;
+}
+
 BOOL platform_ui_pointer_read(struct platform_ui_pointer *pointer)
 {
 	BOOL active;
@@ -3153,6 +3159,11 @@ void platform_ui_pointer_set_active(BOOL active)
 	pthread_mutex_unlock(&input_lock);
 	if (changed)
 		platform_mouse_capture(!active && !input_state.mouse_released);
+}
+
+BOOL platform_ui_pointer_held(void)
+{
+	return FALSE;
 }
 
 BOOL platform_ui_pointer_read(struct platform_ui_pointer *pointer)
