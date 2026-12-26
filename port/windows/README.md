@@ -60,8 +60,8 @@ LLVM for Windows supplies this runtime only for x86-64.
 
 ## Start the game
 
-Enter `build\windows\OpenCE.exe`. Old shortcuts to `halo.exe` still work
-when the two files are together. If you use per-game graphics settings,
+Enter `build\windows\OpenCE.exe`. Echo Ops has no `halo.exe` launcher and
+no self-updater; delete a `halo.exe` that an older build left. If you use per-game graphics settings,
 overlays or firewall rules, point them at `OpenCE.exe`.
 
 The game finds the game data as on Linux. Refer to "Start the game" in

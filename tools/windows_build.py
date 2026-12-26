@@ -446,13 +446,16 @@ def generate_windows_build(n: Writer, sln: Any) -> None:
                 # (Mbed TLS sees the Windows SDK, as the win32_*.c do)
                 add_object(source, f"{win32_cflags} {mbedtls_include}")
             elif source.name in ("updater.c", "server_mode.c"):
-                add_object(source, f"{platform_cflags} {updater_defines(getattr(sln, 'port_release', False))}")
+                # (Echo Ops has no self-updater: updater.c)
+                add_object(source, f"{platform_cflags} -DHALO_NO_UPDATER {updater_defines(getattr(sln, 'port_release', False))}")
             else:
                 add_object(source, platform_cflags)
         miniupnpc_include = f"-I{MINIUPNPC_DIR / 'include'} -DMINIUPNP_STATICLIB"
         for source in sorted((PORT_DIR / "src").glob("*.c")):
             if source.name == "win32_upnp.c":
                 add_object(source, f"{win32_cflags} {miniupnpc_include}")
+            elif source.name == "win32_update.c":
+                add_object(source, f"{win32_cflags} -DHALO_NO_UPDATER")
             elif source.name == "win32_crash.c":
                 # the build's number and configuration name its crash reports
                 add_object(source, f"{win32_cflags} {updater_defines(getattr(sln, 'port_release', False))}")
@@ -534,19 +537,8 @@ def generate_windows_build(n: Writer, sln: Any) -> None:
     emit(obj_dir, output, lto_cflags + profile_use_flags(profile),
          lto_cflags + [OPTIMISATION] if lto_cflags else [], [], [profile] if profile else [])
     n.build(outputs=sdl_dll, rule="windows_copy", inputs=SDL_DIR / "lib" / "x86" / "SDL3.dll")
-    # Keep old shortcuts and the previous updater working without loading SDL
-    # or starting a graphics driver under the legacy name.
-    launcher = BUILD / "halo.exe"
-    launcher_obj = obj_dir / "legacy_launcher.o"
-    launcher_res = BUILD / "halo.res"
-    n.build(outputs=launcher_res, rule="windows_rc", inputs=windows_resources("halo"),
-            implicit=[PORT_DIR / "opence-icon.ico"])
-    n.build(outputs=launcher_obj, rule="windows_cc", inputs=PORT_DIR / "legacy_launcher.c",
-            variables={"cflags": "--target=i686-pc-windows-msvc -Os"})
-    subsystem = "-Wl,/SUBSYSTEM:WINDOWS,/ENTRY:mainCRTStartup" if getattr(sln, "port_release", False) else ""
-    n.build(outputs=launcher, rule="windows_link", inputs=[launcher_obj, launcher_res],
-            order_only=[output, sdl_dll],
-            variables={"ldflags": f"--target=i686-pc-windows-msvc -fuse-ld=lld {subsystem}", "libs": "-lkernel32"})
+    # (Echo Ops has no halo.exe, OpenCE's launcher for old shortcuts: a tiny
+    # unsigned program that starts another one worries antivirus software)
     # internet play's MQTT brokers, a file beside the game (network.brokers_file)
     brokers = BUILD / "brokers.txt"
     n.build(outputs=brokers, rule="windows_copy", inputs=Path("port/assets/network/brokers.txt"))
@@ -555,5 +547,5 @@ def generate_windows_build(n: Writer, sln: Any) -> None:
     masters = BUILD / "masters.txt"
     n.build(outputs=masters, rule="windows_copy", inputs=Path("port/assets/network/masters.txt"))
     timer = talking_timer_pack.build(n, "windows", BUILD)
-    n.build(outputs="windows", rule="phony", inputs=[output, launcher, sdl_dll, brokers, masters, timer])
+    n.build(outputs="windows", rule="phony", inputs=[output, sdl_dll, brokers, masters, timer])
     n.newline()

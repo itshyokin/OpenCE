@@ -29,6 +29,21 @@ jobs:
           cp "tools/echo_ops/material_editor/Echo Ops Material Editor.html" dist/halo-windows-release/
           cp "tools/echo_ops/tuning_editor/Echo Ops Tuning Editor.html" dist/halo-windows-release/
           cp "tools/echo_ops/armor_importer/Echo Ops Armor Importer.html" dist/halo-windows-release/
+      # a build that Microsoft Defender finds something in is not offered
+      - name: Scan with Microsoft Defender
+        shell: pwsh
+        run: |
+          $scanner = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+          if (-not $scanner) { $scanner = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+          & $scanner -SignatureUpdate
+          Write-Host "signature update: $LASTEXITCODE"
+          $folder = (Resolve-Path dist/halo-windows-release).Path
+          & $scanner -Scan -ScanType 3 -File $folder -DisableRemediation
+          $result = $LASTEXITCODE
+          Write-Host "Defender's answer: $result (0 is clean)"
+          Get-MpComputerStatus -ErrorAction SilentlyContinue | Format-List AntivirusEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated
+          Get-ChildItem $folder -Include *.exe, *.dll -Recurse | Get-FileHash | Format-Table Hash, Path -AutoSize
+          exit $result
       - uses: actions/upload-artifact@v4
         with:
           name: echo-ops-windows

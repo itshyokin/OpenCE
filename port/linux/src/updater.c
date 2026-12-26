@@ -23,13 +23,17 @@ reached. If it is newer, the game asks whether to update:
 
 The system side (the HTTPS download, the files, starting the new game) is
 update.h's: posix_update.c on Linux, win32_update.c on Windows.
+
+Echo Ops' Windows build leaves all of it out (HALO_NO_UPDATER,
+tools/windows_build.py): the releases it would fetch are OpenCE's, not Echo
+Ops', and a program that replaces programs worries antivirus software.
 */
 
 #include "platform.h"
 #include "port_config.h"
 #include "update.h"
 
-#if !defined(HALO_ANDROID) && !defined(HALO_WEB)
+#if !defined(HALO_ANDROID) && !defined(HALO_WEB) && !defined(HALO_NO_UPDATER)
 
 #include "zlib_prefixed.h"
 #include "server_json.h"
@@ -1109,7 +1113,7 @@ int updater_server_install_poll(char *error, int size)
 	return -1;
 }
 
-#ifdef HALO_WEB
+#if defined(HALO_WEB) || defined(HALO_NO_UPDATER)
 #include <SDL3/SDL.h>
 
 /* (the site updates itself: port/web/site/sw.js) */

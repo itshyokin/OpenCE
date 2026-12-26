@@ -40,6 +40,8 @@ static void set_error(char *error, int error_size, const char *what)
 		snprintf(error, (size_t)error_size, "%s (error %lu)", what, (unsigned long)code);
 }
 
+/* (Echo Ops is not updated by the game: updater.c) */
+#ifndef HALO_NO_UPDATER
 int update_download(const char *url, const char *path, unsigned long long maximum, update_progress_proc progress,
 	void *context, char *error, int error_size)
 {
@@ -168,6 +170,8 @@ done:
 		WinHttpCloseHandle(session);
 	return succeeded;
 }
+
+#endif
 
 /* ---------- any request */
 
@@ -333,6 +337,8 @@ done:
 
 /* ---------- files and processes */
 
+#ifndef HALO_NO_UPDATER
+
 int update_executable_path(char *path, int size)
 {
 	wchar_t wide[MAX_PATH * 2];
@@ -406,3 +412,5 @@ int update_launch(const char *path)
 	CloseHandle(process.hProcess);
 	return 1;
 }
+
+#endif

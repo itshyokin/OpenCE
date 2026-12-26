@@ -46,7 +46,7 @@ OUTPUTS = {
     # (and the SDL3 the portable build brings, tools/linux_build.py, with its
     # zlib license, as the release carries the other libraries')
     "linux": ["build/linux/opence", "build/linux/halo", "build/linux/libSDL3.so.0", "build/linux/SDL3-LICENSE.txt"],
-    "windows": ["build/windows/OpenCE.exe", "build/windows/halo.exe", "build/windows/SDL3.dll"],
+    "windows": ["build/windows/OpenCE.exe", "build/windows/SDL3.dll"],
     "android": [],  # the APK, below
     "web": [],  # the site, below
 }

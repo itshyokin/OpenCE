@@ -17,12 +17,18 @@ WINDOWS = sys.platform == "win32"
 
 
 @pytest.mark.parametrize("platform,game,legacy", [
-    ("windows", "OpenCE.exe", "halo.exe"),
     ("linux", "opence", "halo"),
 ])
 def test_desktop_release_contains_both_entry_points(platform, game, legacy):
     files = {Path(name).name for name in ci_build.OUTPUTS[platform]}
     assert {game, legacy} <= files
+
+
+def test_the_windows_build_has_neither_launcher_nor_updater():
+    # (what antivirus software takes them for)
+    build = read("tools/windows_build.py")
+    assert not any(name.endswith("halo.exe") for name in ci_build.OUTPUTS["windows"])
+    assert "legacy_launcher" not in build and build.count("-DHALO_NO_UPDATER") == 2
 
 
 @pytest.mark.parametrize("image", ["halo.exe", "OpenCE.exe"])
