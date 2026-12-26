@@ -1101,6 +1101,16 @@ static void light_get_attachment_pose(long index, struct light_datum const *ligh
 	plasma_lighting_attachment_position(index, light->object_index, position, forward, marker.matrix.scale);
 }
 
+/* port: whether the view is out of a player's own eyes. A mirror's is no
+player's (render.c), and asking the director about none of them halted the
+game (Two Betrayals) */
+static boolean lights_port_own_view(
+	void)
+{
+	return render.local_player_index != NONE &&
+		director_get_perspective(render.local_player_index) != _director_perspective_third_person;
+}
+
 void lights_preprocess_scene(
 	void)
 {
@@ -1350,7 +1360,7 @@ void lights_preprocess_scene(
 						light->color.blue >=0.0f && light->color.blue <=1.0f);
 
 					/* port: shoulder-view lights stay on the world weapon. */
-					if (light->parent_light_index == NONE && director_get_perspective(render.local_player_index) != _director_perspective_third_person)
+					if (light->parent_light_index == NONE && lights_port_own_view())
 					{
 						boolean adjusted = FALSE;
 
@@ -1466,7 +1476,7 @@ void lights_preprocess_scene(
 					if (object->object.type == _object_type_weapon
 						&& object->object.parent_object_index != NONE
 						/* port: show the charge flare at the world muzzle. */
-						&& director_get_perspective(render.local_player_index) != _director_perspective_third_person)
+						&& lights_port_own_view())
 					{
 						marker_count = first_person_weapon_get_marker_by_name_render(
 							light->object_index,
