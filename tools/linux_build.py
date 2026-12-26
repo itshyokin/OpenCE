@@ -140,12 +140,15 @@ ZLIB_SOURCES = ("adler32.c", "crc32.c", "deflate.c", "inffast.c", "inflate.c", "
 # (its names prefixed, and the one Z_PREFIX leaves, its error messages, which
 # the game's zlib names the same)
 ZLIB_DEFINES = ("-DZ_PREFIX", "-Dz_errmsg=z_port_errmsg")
+# rigid bodies (port/third_party/box3d; port/linux/src/rigid.c)
+BOX3D_DIR = Path("port/third_party/box3d")
 THIRD_PARTY_INCLUDES = (
     f"-I{TOML_DIR}",
     f"-I{EXPAT_DIR}",
     f"-I{KCP_DIR}",
     f"-I{MONOCYPHER_DIR}",
     f"-I{ZLIB_DIR}",
+    f"-I{BOX3D_DIR / 'include'}",
 )
 # the self-updater's TLS (port/linux/src/posix_update.c)
 MBEDTLS_DIR = Path("port/third_party/mbedtls")
@@ -303,6 +306,8 @@ def common_third_party_objects(abi: str, expat_sources: Sequence[str] = EXPAT_SO
     zlib = " ".join([abi, "-std=gnu11", *ZLIB_DEFINES, "-w"])
     opus = opus_cflags(abi)
     musl = musl_math_cflags(abi)
+    # (as its own build has it; no fused operations, as everywhere here)
+    box3d = " ".join([abi, "-std=gnu17", "-D_GNU_SOURCE", "-DNDEBUG", f"-I{BOX3D_DIR / 'include'}", "-ffp-contract=off", "-w"])
     return [
         (TOML_DIR / "tomlc17.c", plain),
         *((EXPAT_DIR / name, expat) for name in expat_sources),
@@ -312,6 +317,7 @@ def common_third_party_objects(abi: str, expat_sources: Sequence[str] = EXPAT_SO
         *((MONOCYPHER_DIR / name, plain) for name in MONOCYPHER_SOURCES),
         *((ZLIB_DIR / name, zlib) for name in ZLIB_SOURCES),
         *((source, musl) for source in musl_math_sources()),
+        *((source, box3d) for source in sorted((BOX3D_DIR / "src").glob("*.c"))),
     ]
 
 

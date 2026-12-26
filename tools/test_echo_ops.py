@@ -89,3 +89,9 @@ def test_the_tuning_editor_knows_the_games_kinds():
     assert len(kinds) == 8
     assert set(re.findall(r'of\("(\w+)"\)', editor)) <= kinds
     assert "m.version!==1" in editor and r'\"version\":1' in TUNING
+
+
+def test_ragdolls_can_be_tuned():
+    ragdoll = (ROOT / "port/linux/game/ragdoll.c").read_text(encoding="utf-8")
+    for key in ("ragdoll_push", "ragdoll_stiffness"):
+        assert f'"{key}"' in TUNING and f"_echo_tune_{key}" in ragdoll

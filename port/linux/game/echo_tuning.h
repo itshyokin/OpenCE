@@ -17,6 +17,8 @@ enum
 	_echo_tune_lunge_speed,
 	_echo_tune_lunge_cone,
 	_echo_tune_scope_zoom,
+	_echo_tune_ragdoll_push,
+	_echo_tune_ragdoll_stiffness,
 	_echo_tune_hud_main,
 	_echo_tune_hud_pale,
 	_echo_tune_hud_health,

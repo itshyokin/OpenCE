@@ -258,6 +258,7 @@ symbols in this file:
 #include "models/model_definitions.h"
 #include "objects/damage.h"
 #include "units/biped_limp_noodle.h"
+#include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 #include "units/biped_definitions.h"
 #include "units/bipeds.h"
 #include "units/vehicle_definitions.h"
@@ -1582,6 +1583,10 @@ void biped_accelerate(
 {
 	struct biped_datum *biped = biped_get(biped_index);
 	struct biped_definition *definition = biped_definition_get(biped->definition_index);
+
+	/* port: (ragdoll.c) */
+	if (ragdoll_accelerate(biped_index, acceleration))
+		return;
 
 	if (!TEST_FLAG(definition->unit.flags, _unit_is_special_bit))
 	{
@@ -4274,6 +4279,17 @@ boolean biped_update(
 			if (mcc_seat_update(biped_index))
 				animation.state_desired = _unit_state_idle;
 		}
+	}
+	/* port: a ragdoll moves it, and no animation does (ragdoll.c) */
+	else if (ragdoll_update_biped(biped_index))
+	{
+		biped_check_discard(biped_index);
+		if (TEST_FLAG(biped->object.flags, _object_at_rest_bit))
+			++biped->object.idle_ticks;
+		else
+			biped->object.idle_ticks = 0;
+		profile_exit(biped_update_section);
+		return TRUE;
 	}
 	else
 	{

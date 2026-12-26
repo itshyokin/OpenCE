@@ -62,6 +62,7 @@ OBJECTS.C
 #include "structures/structure_bsp_definitions.h"
 #include "units/units.h"
 #include "units/bipeds.h" /* port: vehicle riding */
+#include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 /* port: object_bounds_cache.c's */
 void object_bounds_cache_update(long object_index, short type, real_point3d const *center, real radius);
 /* port: port/linux/game/first_person_legs.c's */
@@ -2764,6 +2765,10 @@ void object_compute_node_matrices(
 		TEST_FLAG(_object_mask_cannot_interpolate, object->object.type) ?
 		cannot_interpolate_node_orientations_storage :
 		(real_orientation *)object_header_block_get(object_index, &object->object.node_orientations);
+
+	/* port: (ragdoll.c) */
+	if (ragdoll_holds_nodes(object_index))
+		return;
 
 	/* port: a model without nodes is placed like no model (a map's count) */
 	if (object_definition->object.model.index!=NONE &&

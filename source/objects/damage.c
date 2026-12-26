@@ -143,6 +143,7 @@ symbols in this file:
 #include "mcc_damage.h" /* port: port/linux/game/mcc_damage.c */
 #include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
 #include "server_team_switch.h" /* port: port/linux/game/server_team_switch.c */
+#include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -1050,6 +1051,9 @@ static void object_damage_aftermath(
 
 	/* port: (a client's replay of the host's nonlethal damage too) */
 	damage_data_validate_owner(damage);
+
+	/* port: which way a dead one falls (ragdoll.c) */
+	ragdoll_hit(object_index, damage, shield_damage + body_damage);
 
 	if (object_definition->object.acceleration_scale > _real_epsilon)
 	{

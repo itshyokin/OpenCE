@@ -123,6 +123,8 @@ static struct
 	{ "Melee lunge", "lunge_speed", "Speed", "units/tick", .30f, .05f, 1.f, .01f, "There are 30 ticks a second." },
 	{ "Melee lunge", "lunge_angle", "Enemy within", "deg", 21.6f, 1.f, 60.f, .5f, "Of where you aim." },
 	{ "Smart scope", "scope_zoom", "Zoom", "x", 1.3f, 1.f, 4.f, .05f, "For weapons without a scope." },
+	{ "Ragdolls", "ragdoll_push", "Push of a hit", "x", 1.f, 0.f, 5.f, .05f, "How far shots and explosions throw a body." },
+	{ "Ragdolls", "ragdoll_stiffness", "Stiffness", "", .06f, 0.f, .5f, .005f, "0 is limp." },
 	{ "HUD colors", "hud_main", "Lines and shield", "color", (real)0x86BEF6, 0.f, 0.f, 0.f, "" },
 	{ "HUD colors", "hud_pale", "Numbers and weapons", "color", (real)0xC4E0FF, 0.f, 0.f, 0.f, "" },
 	{ "HUD colors", "hud_health", "Health", "color", (real)0x5C93F2, 0.f, 0.f, 0.f, "" },

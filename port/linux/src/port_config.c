@@ -688,6 +688,9 @@ static const struct config_setting config_settings[] =
 	{ "game.melee_lunge", _config_boolean, "true", "HALO_MELEE_LUNGE", _environment_value, _platform_all,
 		"Echo Ops: a melee carries you to an enemy in the reticle a few steps\n"
 		"away. In campaign and split screen, not yet in network games." },
+	{ "game.ragdolls", _config_boolean, "true", "HALO_RAGDOLLS", _environment_value, _platform_all,
+		"Echo Ops: the dead fall as bodies do, where they are shot or blown. In\n"
+		"campaign and split screen, not yet in network games." },
 	{ "game.smart_scope", _config_boolean, "true", "HALO_SMART_SCOPE", _environment_value, _platform_all,
 		"Echo Ops: the zoom button brings the view of a weapon without a scope\n"
 		"1.3 times nearer, the weapon still in view." },

@@ -663,6 +663,7 @@ the setting for one start of the game. It has priority over the file.
 | `game.mcc_collections` | `true` | `HALO_MCC_COLLECTIONS` | Group MCC packages by the bundled Workshop collection list, including imported packages identified by a sidecar. Reopen the map list after changing this. |
 | `game.workshop_maps` | `false` | `HALO_WORKSHOP_MAPS` | Discover installed Halo CE Steam Workshop maps on desktop. Local MCC packages take precedence. Android and web use local packages. |
 | `game.melee_lunge` | `true` | `HALO_MELEE_LUNGE` | A melee at an enemy close by and near the reticle carries you to it. |
+| `game.ragdolls` | `true` | `HALO_RAGDOLLS` | The dead fall as bodies do (docs/echo_physics.md), in campaign and split screen. |
 | `game.smart_scope` | `true` | `HALO_SMART_SCOPE` | Weapons without a scope zoom 1.3 times, still in view, with lines around the reticle. |
 | `paths.steam` | `""` | `HALO_STEAM_ROOT` | A Steam folder or library to check first for MCC resources and subscribed Halo CE Workshop items. Automatic discovery also checks Windows registry installations, Linux's `STEAM_COMPAT_CLIENT_INSTALL_PATH`, `$XDG_DATA_HOME/Steam` and home-folder locations, and their library lists. Leave empty for automatic discovery alone. |
 | `network.address` | `""` | `HALO_NET_ADDRESS` | The IPv4 address of this machine for system link. Refer to "Play on one computer". |
