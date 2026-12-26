@@ -23,6 +23,7 @@ the sprint.
 #include "cseries.h"
 #include "math/real_math.h"
 #include "sprint.h"
+#include "echo_tuning.h"
 #include "cutscene/cinematics.h"
 #include "game/game.h"
 #include "input/input.h"
@@ -277,7 +278,7 @@ real sprint_movement_scale(
 	{
 		return 1.f;
 	}
-	speed = (real)config_real("game.sprint_multiplier");
+	speed = echo_tuning(_echo_tune_sprint_speed);
 	/* (a setting that is no number runs) */
 	return speed >= SPRINT_MINIMUM_SPEED ? MIN(speed, SPRINT_MAXIMUM_SPEED) : 1.f;
 }

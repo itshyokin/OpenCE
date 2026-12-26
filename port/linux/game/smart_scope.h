@@ -8,7 +8,9 @@ Echo Ops' zoom for the weapons that have no scope (smart_scope.c).
 #define __SMART_SCOPE_H
 #pragma once
 
-#define SMART_SCOPE_MAGNIFICATION 1.3f
+#include "echo_tuning.h"
+
+#define SMART_SCOPE_MAGNIFICATION echo_tuning(_echo_tune_scope_zoom)
 
 /* whether the weapon has no scope of its own and zooms with this */
 boolean smart_scope_weapon(long weapon_index);

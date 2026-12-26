@@ -192,6 +192,7 @@ struct game_options;
 #include "profile_console.h" /* port: port/linux/game/profile_console.c */
 #endif
 #include "profile_sections.h" /* port: port/linux/include/profile_sections.h */
+#include "echo_tuning.h" /* port: port/linux/game/echo_tuning.c */
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -338,6 +339,8 @@ void game_tick(
 {
 	real seconds_per_tick;
 
+	/* port: the mods' numbers, when their file has changed (echo_tuning.c) */
+	echo_tuning_update();
 	profile_tick_start();
 	collision_log_begin_period(0);
 	real_math_reset_precision();

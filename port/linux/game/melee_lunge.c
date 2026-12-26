@@ -18,6 +18,7 @@ every machine must work out the same movement.
 #include "units/units.h"
 #include "physics/collisions.h"
 #include "melee_lunge.h"
+#include "echo_tuning.h"
 
 #include <math.h>
 #include <string.h>
@@ -28,13 +29,13 @@ int config_boolean(char const *name);
 
 /* in world units: how far a lunge starts from, how near it ends, and the most
 that it moves in a tick (a run is .075) */
-#define LUNGE_REACH 2.6f
+#define LUNGE_REACH echo_tuning(_echo_tune_lunge_reach)
 #define LUNGE_STOP .62f
-#define LUNGE_SPEED .30f
+#define LUNGE_SPEED echo_tuning(_echo_tune_lunge_speed)
 /* the most ticks that the blow waits for it */
 #define LUNGE_TICKS 11
 /* how far beside the aim the enemy's middle may be: the cosine */
-#define LUNGE_CONE .93f
+#define LUNGE_CONE ((real)cos(echo_tuning(_echo_tune_lunge_cone) * _pi / 180.f))
 #define LUNGE_HEIGHT 1.1f
 /* how far off an ally is told from an enemy */
 #define ALLY_REACH 45.f

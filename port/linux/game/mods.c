@@ -34,6 +34,7 @@ back until mods_enable true, or until the map changes.
 #include "mods.h"
 #include "echo_materials.h"
 #include "echo_armor.h"
+#include "echo_tuning.h"
 #include "mcc_cache.h"
 
 #include <stdlib.h>
@@ -254,6 +255,7 @@ void mods_tags_loaded(
 	{
 		/* (nor does the armor, whose tags are its own) */
 		echo_armor_tags_loaded();
+		echo_tuning_tags_loaded();
 		return;
 	}
 	mods_globals.map_loaded = TRUE;
@@ -270,6 +272,7 @@ void mods_tags_loaded(
 		mods_update(FALSE, TRUE);
 	}
 	echo_armor_tags_loaded();
+	echo_tuning_tags_loaded();
 
 	return;
 }
@@ -282,6 +285,7 @@ static void mods_let_go(
 	mod_sounds_tags_unloaded();
 	mod_bitmaps_tags_unloaded();
 	mod_models_tags_unloaded(give_back);
+	echo_tuning_tags_unloaded();
 	echo_armor_tags_unloaded();
 	echo_materials_tags_unloaded();
 	mod_strings_tags_unloaded();

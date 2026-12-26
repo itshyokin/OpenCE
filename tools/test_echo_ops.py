@@ -71,3 +71,21 @@ def test_a_sprint_holds_the_shield_and_ignores_stun():
     assert "sprint_unit_sprinting(biped_index) ? 0.f : biped->unit.body_stun" in bipeds
     config = (ROOT / "port/linux/src/port_config.c").read_text(encoding="utf-8")
     assert '"game.sprint_multiplier", _config_real, "1.1"' in config
+
+
+TUNING = (ROOT / "port/linux/game/echo_tuning.c").read_text(encoding="utf-8")
+FIELDS = (ROOT / "port/linux/game/echo_tuning_fields.inl").read_text(encoding="utf-8")
+
+
+def test_tuning_keys_are_each_one_of_their_kind():
+    keys = re.findall(r'\{ _kind_(\w+), _block_\w+, "[^"]*", "(\w+)"', FIELDS)
+    assert len(keys) > 70
+    assert len(set(keys)) == len(keys)
+
+
+def test_the_tuning_editor_knows_the_games_kinds():
+    editor = (ROOT / "tools/echo_ops/tuning_editor/Echo Ops Tuning Editor.html").read_text(encoding="utf-8")
+    kinds = set(re.findall(r'(?:_TAG|\'\w{4}\'|\'jpt!\'), "(\w+)" \}', TUNING))
+    assert len(kinds) == 8
+    assert set(re.findall(r'of\("(\w+)"\)', editor)) <= kinds
+    assert "m.version!==1" in editor and r'\"version\":1' in TUNING

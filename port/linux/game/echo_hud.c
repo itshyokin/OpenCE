@@ -24,6 +24,7 @@ here, and the weapons' are weapon_schematic.c's.
 #include "text/unicode.h"
 #include "menu_map_vote.h"
 #include "echo_hud.h"
+#include "echo_tuning.h"
 #include "weapon_schematic.h"
 #include "smart_scope.h"
 
@@ -42,12 +43,12 @@ char *tag_get_name(long tag_index);
 
 /* ---------- constants */
 
-#define ECHO_HUD_BLUE 0xFF86BEF6UL
-#define ECHO_HUD_PALE 0xFFC4E0FFUL
-#define ECHO_HUD_HEALTH 0xF05C93F2UL
-#define ECHO_HUD_OVERSHIELD 0xF0FFD27AUL
-#define ECHO_HUD_WARNING 0xFFFF5430UL
-#define ECHO_HUD_AMBER 0xFFFFB547UL
+#define ECHO_HUD_BLUE ECHO_TUNING_COLOR(_echo_tune_hud_main, 0xFF)
+#define ECHO_HUD_PALE ECHO_TUNING_COLOR(_echo_tune_hud_pale, 0xFF)
+#define ECHO_HUD_HEALTH ECHO_TUNING_COLOR(_echo_tune_hud_health, 0xF0)
+#define ECHO_HUD_OVERSHIELD ECHO_TUNING_COLOR(_echo_tune_hud_overshield, 0xF0)
+#define ECHO_HUD_WARNING ECHO_TUNING_COLOR(_echo_tune_hud_warning, 0xFF)
+#define ECHO_HUD_AMBER ECHO_TUNING_COLOR(_echo_tune_hud_amber, 0xFF)
 
 enum
 {
@@ -461,6 +462,7 @@ static void scope_draw(short local_player_index, real middle)
 	struct bitmap_data *half = menu_panel_bitmap("pc\\echo\\hud_scope", 0);
 	real amount = smart_scope_amount(local_player_index), away;
 	pixel32 color;
+	char text[16];
 
 	if (amount <= 0.f)
 		return;
@@ -470,7 +472,8 @@ static void scope_draw(short local_player_index, real middle)
 	fringes(half, middle + away, 176.f, middle + 128.f + away, 304.f, 128.f, 0.f, 0.f, 128.f, color);
 	bitmap_part(half, middle - 128.f - away, 176.f, middle - away, 304.f, 0.f, 0.f, 128.f, 128.f, color);
 	bitmap_part(half, middle + away, 176.f, middle + 128.f + away, 304.f, 128.f, 0.f, 0.f, 128.f, color);
-	number(middle + 84.f + away, 290.f, 7.f, "1.3x", faded(ECHO_HUD_PALE, amount * .8f));
+	sprintf(text, "%.1fx", SMART_SCOPE_MAGNIFICATION);
+	number(middle + 84.f + away, 290.f, 7.f, text, faded(ECHO_HUD_PALE, amount * .8f));
 }
 
 /* ---------- code */

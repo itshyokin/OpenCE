@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Ops Tuning Editor</title>
+<style>
+:root{--bg:#15191a;--panel:#1c2223;--raise:#262d2e;--line:#333c3d;--text:#dfe5e1;--dim:#93a09b;--gold:#e8a33c;--steel:#7fb0c2;--bad:#e5785f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template:52px 1fr 30px/290px minmax(0,1fr);grid-template-areas:"top top" "list page" "foot foot"}
+header{grid-area:top;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+h1{font-size:15px;font-weight:600;margin:0 14px 0 0}
+.grow{flex:1}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--gold);border-color:var(--gold);color:#1a1408;font-weight:600}
+:focus-visible{outline:2px solid var(--steel);outline-offset:1px}
+label.check{display:flex;gap:7px;align-items:center;color:var(--dim)}
+input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+select,input[type=search],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:0}
+nav{grid-area:list;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#kinds{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px}
+#kinds button{padding:6px 4px;background:none}
+#kinds button[aria-pressed=true]{background:var(--raise);border-color:var(--gold)}
+nav input{margin:0 10px 8px}
+#list{overflow:auto;padding:0 8px 12px;flex:1}
+#list .folder{color:var(--dim);font-size:12px;padding:10px 8px 4px}
+#list button{display:block;width:100%;text-align:left;background:none;border-color:transparent;padding:6px 10px;overflow-wrap:anywhere}
+#list button:hover{background:var(--raise)}
+#list button[aria-current=true]{background:var(--raise);border-color:var(--gold)}
+#list .set::after{content:" •";color:var(--gold)}
+#page{grid-area:page;overflow:auto;padding:22px 28px 60px}
+#page>*{max-width:820px}
+h2{font-size:22px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--dim);margin:0 0 8px;overflow-wrap:anywhere}
+.part{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.part h3{font-size:16px;font-weight:600;margin:0}
+h4{font-size:13px;font-weight:600;color:var(--steel);margin:16px 0 4px}
+.row{display:grid;grid-template-columns:230px minmax(80px,1fr) 104px 64px 128px;gap:12px;align-items:center;min-height:38px}
+.row .name small{display:block;color:var(--dim);font-size:12px;line-height:1.25}
+.row.set .name>span{color:var(--gold)}
+.row input[type=range]{width:100%;accent-color:var(--gold);margin:0}
+.row input[type=number]{width:100%}
+.row input[type=color]{grid-column:2/4;width:100%;height:30px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
+.unit{color:var(--dim);font-size:12.5px}
+.back{visibility:hidden;font-size:12.5px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.set .back{visibility:visible}
+.more{margin-top:8px;font-size:12.5px;padding:4px 10px;color:var(--dim);background:none}
+footer{grid-area:foot;border-top:1px solid var(--line);padding:0 14px;display:flex;align-items:center;color:var(--dim);font-size:12.5px;background:var(--panel);white-space:nowrap;overflow:hidden}
+footer.bad{color:var(--bad)}
+#start{position:fixed;inset:52px 0 30px;display:grid;place-content:center;justify-items:start;gap:12px;background:var(--bg);padding:30px}
+#start>*{max-width:520px;margin:0}
+#start p,#start li{color:var(--dim)}
+#start b{color:var(--text);font-weight:600}
+#start ol{padding-left:20px}
+[hidden]{display:none!important}
+@media(max-width:900px){body{grid-template-columns:220px minmax(0,1fr)}.row{grid-template-columns:150px 1fr 90px}.unit,.back{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+<h1>Echo Ops Tuning Editor</h1>
+<button id="open">Open game folder</button>
+<select id="mods" hidden aria-label="Mod"></select>
+<span class="grow"></span>
+<label class="check"><input type="checkbox" id="auto" checked>Save as I change</label>
+<button id="undo" disabled>Undo</button>
+<button id="save" class="main" disabled>Save</button>
+</header>
+<nav>
+<div id="kinds"></div>
+<input type="search" id="find" placeholder="Find" aria-label="Find">
+<div id="list"></div>
+</nav>
+<main id="page"></main>
+<footer id="foot" role="status"></footer>
+<section id="start">
+<h2>Tune the game</h2>
+<p>Weapons, enemies, vehicles, how you move, and the HUD's colors. Changes go into your mod, never into Halo's files, and a running game takes them within a second.</p>
+<button class="main" id="open2">Open game folder</button>
+<button id="again" hidden></button>
+<p id="unable" hidden></p>
+<p>Pick the folder that has the game in it.</p>
+</section>
+<script id="core">
+const Tuning=(()=>{
+/* ---------- the mod's file */
+function read(text){const all={};let t=null;for(const line of text.split(/\r?\n/)){let m;const l=line.trim();if(!l||l[0]==="#")continue;
+ if(m=/^\[\s*("(?:[^"\\]|\\.)*"|[\w-]+)\s*\]/.exec(l)){const n=m[1][0]==='"'?JSON.parse(m[1]):m[1];t=all[n]??={};continue}
+ if(t&&(m=/^("(?:[^"\\]|\\.)*"|[\w-]+)\s*=\s*(?:"(#[0-9a-fA-F]{6})"|([-+]?[\d.]+(?:[eE][-+]?\d+)?))/.exec(l)))t[m[1][0]==='"'?JSON.parse(m[1]):m[1]]=m[2]?parseInt(m[2].slice(1),16):+m[3]}return all}
+const color=n=>"#"+Math.round(n).toString(16).padStart(6,"0");
+const number=n=>String(+(+n).toPrecision(7)).replace(/e\+?/,"e");
+function write(all,isColor){let o="# Echo Ops tuning (docs/echo_tuning.md), written by the tuning editor\n";const names=Object.keys(all).filter(n=>Object.keys(all[n]).length).sort((a,b)=>a==="echo_ops"?-1:b==="echo_ops"?1:a.localeCompare(b));
+ for(const n of names){o+="\n["+(/^[\w-]+$/.test(n)?n:JSON.stringify(n))+"]\n";for(const k of Object.keys(all[n]))o+=(/^[\w-]+$/.test(k)?k:JSON.stringify(k))+" = "+(isColor(n,k)?'"'+color(all[n][k])+'"':number(all[n][k]))+"\n"}return o}
+/* ---------- the maps' numbers */
+function merge(maps){const d={fields:{},tags:{}};for(const m of maps){if(m.version!==1)continue;Object.assign(d.fields,m.fields);for(const n in m.tags){const had=d.tags[n];if(had){had.maps.push(m.map);continue}d.tags[n]={...m.tags[n],links:m.tags[n].links??[],maps:[m.map]}}}return d}
+const words=s=>s.replace(/_/g," ").replace(/\bmp\b/g,"multiplayer").replace(/^./,c=>c.toUpperCase());
+const stem=n=>n.replace(/\.\w+$/,"").split("\\").pop(), folder=n=>n.split("\\").slice(0,-1).join("\\");
+const has=(d,n)=>n in d.tags;
+const PLAYERS=/^characters\\(cyborg(_mp)?\\cyborg(_mp|_unarmed)?|echo_ops\\chief\\chief)\.biped$/;
+const hurts=t=>t.values.damage_most>0||t.values.damage_edge>0;
+/* what a page is made of: {title, note, targets} for each part */
+function weaponParts(d,n){const o=[{title:"",targets:[n]}],seen=new Set([n]),add=(title,x,note)=>{if(!has(d,x)||seen.has(x))return false;seen.add(x);o.push({title,targets:[x],note});return true},w=d.tags[n];
+ const shots=w.links.filter(l=>l[0]==="projectile").map(l=>l[1]);
+ for(const p of shots)if(add("What it shoots: "+words(stem(p)),p))for(const l of d.tags[p].links)if(has(d,l[1])&&hurts(d.tags[l[1]]))add("Its hit: "+words(stem(l[1])),l[1]);
+ for(const l of w.links)if(l[0]==="melee")add("Melee",l[1]);
+ for(const f of new Set([folder(n),...shots.map(folder)]))for(const x in d.tags)if(d.tags[x].kind==="damage_effect"&&folder(x)===f&&hurts(d.tags[x])&&!/response/.test(x))add("Also in its folder: "+words(stem(x)),x);
+ return o}
+function shared(d,n,kind){return Object.keys(d.tags).filter(x=>d.tags[x].kind===kind&&d.tags[x].links.some(l=>l[1]===n)).length}
+function pages(d){const all=Object.keys(d.tags).sort(),of=k=>all.filter(n=>d.tags[n].kind===k),o={player:[],weapons:[],characters:[],vehicles:[]},E={echo:s=>({title:"",targets:["echo_ops"],sections:s})};
+ const bodies=of("biped").filter(n=>PLAYERS.test(n)),vital=[...new Set(bodies.flatMap(n=>d.tags[n].links.map(l=>l[1])))].filter(n=>has(d,n));
+ o.player.push({group:"You",name:"Movement",sub:"How you run, crouch and jump",parts:[{title:"",targets:of("globals")},{title:"Sprint",targets:["echo_ops"],sections:["Sprint"]},{title:"Body",targets:bodies}].filter(p=>p.targets.length)});
+ if(vital.length)o.player.push({group:"You",name:"Health and shield",sub:"Your Spartan's, on every map",parts:[{title:"",targets:vital}]});
+ o.player.push({group:"Echo Ops",name:"Melee lunge",sub:"",parts:[E.echo(["Melee lunge"])]},{group:"Echo Ops",name:"Smart scope",sub:"",parts:[E.echo(["Smart scope"])]},{group:"Echo Ops",name:"HUD colors",sub:"",parts:[E.echo(["HUD colors"])]});
+ const used=new Set();
+ for(const n of of("weapon")){const k=Object.keys(d.tags[n].values);if(!k.some(x=>x.startsWith("trigger")))continue;const parts=weaponParts(d,n);parts.forEach(p=>p.targets.forEach(t=>used.add(t)));o.weapons.push({group:/^vehicles\\/.test(n)?"Vehicles' guns":"Weapons",name:words(stem(n)),sub:n,parts})}
+ for(const n of of("projectile"))if(!used.has(n)){const parts=[{title:"",targets:[n]}],seen=new Set([n]);for(const x of [...d.tags[n].links.map(l=>l[1]),...of("damage_effect").filter(x=>folder(x)===folder(n))])if(has(d,x)&&!seen.has(x)&&hurts(d.tags[x])){seen.add(x);parts.push({title:"Damage: "+words(stem(x)),targets:[x]})}parts.forEach(p=>p.targets.forEach(t=>used.add(t)));o.weapons.push({group:"Grenades and other projectiles",name:words(stem(n)),sub:n,parts})}
+ for(const n of of("damage_effect"))if(!used.has(n)&&hurts(d.tags[n]))o.weapons.push({group:"Other damage",name:words(stem(n))+", "+(folder(n).split("\\").pop()??""),sub:n,parts:[{title:"",targets:[n]}]});
+ const order={"Weapons":0,"Vehicles' guns":1,"Grenades and other projectiles":2,"Other damage":3};o.weapons.sort((a,b)=>order[a.group]-order[b.group]||a.name.localeCompare(b.name));
+ const fam={};for(const n of of("actor_variant")){const f=n.split("\\"),g=f[0]==="characters"?words(f[1]):f[0]==="vehicles"?"Vehicles' crews":words(f[0]);(fam[g]??=[]).push(n)}
+ const mine=new Set(vital);
+ for(const g of Object.keys(fam).sort()){const L=fam[g],body=t=>{const u=d.tags[t].links.map(l=>l[1]).filter(x=>has(d,x));return u.flatMap(x=>d.tags[x].links.map(l=>l[1])).filter(x=>has(d,x))};
+  const page=(name,sub,T)=>{const parts=[{title:"",targets:T}],b=[...new Set(T.flatMap(body))];if(b.length)parts.push({title:"Body",targets:b,note:b.some(x=>mine.has(x))?"This is your Spartan's body too.":"Every one with this body has these, unless the ones above are over 0."});return{group:g,name,sub,parts}};
+  if(L.length>1)o.characters.push(page("All of them",L.length+" kinds at once",L));for(const n of L)o.characters.push(page(words(stem(n)),n,[n]))}
+ for(const n of of("vehicle")){const parts=[{title:"",targets:[n]}],b=d.tags[n].links.map(l=>l[1]).filter(x=>has(d,x));if(b.length)parts.push({title:"Body",targets:b});o.vehicles.push({group:"Vehicles",name:words(stem(n)),sub:n,parts})}
+ return o}
+/* a part's rows: a key of its fields that its tags have */
+function rows(d,part){const kind=d.tags[part.targets[0]]?.kind,F=d.fields[kind]??[],o=[];const two=p=>part.targets.some(t=>Object.keys(d.tags[t].values).some(k=>k.startsWith(p+"2.")));
+ for(const f of F){if(part.sections&&!part.sections.includes(f[0]))continue;for(const e of ["","trigger1.","trigger2.","magazine1.","magazine2."]){const key=e+f[1],T=part.targets.filter(t=>key in d.tags[t].values);if(!T.length)continue;const b=e.slice(0,-2),n=e.slice(-2,-1);o.push({key,targets:T,section:f[0]+(e&&two(b)?b==="trigger"?", trigger "+n:", magazine "+n:""),label:f[2],unit:f[3],low:f[4],high:f[5],step:f[6],help:f[7]})}}
+ const S=[...new Set(o.map(r=>r.section))];return S.flatMap(s=>o.filter(r=>r.section===s))}
+return{read,write,merge,pages,rows,color,number,words}})();
+</script>
+<script>
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const KINDS=[["player","Player"],["weapons","Weapons"],["characters","Characters"],["vehicles","Vehicles"]];
+let root,mod,D,P,V={},kind="player",at=0,file="",undo=[],timer,wide=new Set(),lastPage="";
+const say=(t,bad)=>{$("foot").textContent=t;$("foot").className=bad?"bad":""};
+const store=(m,v)=>new Promise((ok,no)=>{const r=indexedDB.open("echo-ops-tuning",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction("s",v?"readwrite":"readonly"),q=v?t.objectStore("s").put(v,m):t.objectStore("s").get(m);t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)}});
+const dir=async(d,path,create)=>{for(const n of path.split("/"))d=await d.getDirectoryHandle(n,{create:!!create});return d};
+const textOf=async(d,n)=>{try{return await(await(await d.getFileHandle(n)).getFile()).text()}catch{return null}};
+async function pick(){let d;try{d=await showDirectoryPicker({mode:"readwrite",id:"echo-game"})}catch(e){if(e.name!=="AbortError")say("The folder could not be opened: "+e.message,1);return}load(d)}
+async function load(d){
+ const maps=[];let mods=[];
+ try{const v=await dir(d,"echo_ops_values");for await(const[n,h]of v.entries())if(h.kind==="file"&&/\.json$/i.test(n)){try{const f=await h.getFile(),m=JSON.parse(await f.text());m.time=f.lastModified;maps.push(m)}catch{}}}catch{}
+ try{const m=await dir(d,"mods");for await(const[n,h]of m.entries())if(h.kind==="directory")mods.push(n)}catch{return stop("That folder has no mods folder in it. Pick the one that has the game (OpenCE) in it.")}
+ if(!mods.length)return stop("The mods folder is empty.");
+ if(!maps.length)return stop("The game has not written its numbers yet. Start it once, load any level, and open the folder again.");
+ maps.sort((a,b)=>Object.keys(b.tags).length-Object.keys(a.tags).length);
+ root=d;D=Tuning.merge(maps);/* (one that an older game wrote may name fewer) */D.fields=maps.reduce((a,b)=>b.time>a.time?b:a).fields;P=Tuning.pages(D);store("folder",d).catch(()=>{});
+ mods.sort((a,b)=>/echo_ops/.test(b)-/echo_ops/.test(a)||a.localeCompare(b));$("mods").replaceChildren(...mods.map(n=>el("option",{value:n,textContent:n})));$("mods").hidden=mods.length<2;
+ $("start").hidden=true;await take(mods[0]);say(`${Object.keys(D.tags).length} things from ${maps.length} level${maps.length>1?"s":""}: ${maps.map(m=>m.map).sort().join(", ")}. Load another level in the game to have what is in it here too.`)}
+function stop(t){$("unable").hidden=false;$("unable").textContent=t;$("unable").style.color="var(--bad)";$("start").hidden=false;say(t,1)}
+async function take(n){mod=n;file="";try{file=await textOf(await dir(root,"mods/"+n+"/tags/echo_ops"),"tuning.toml")??""}catch{}V=Tuning.read(file);undo=[];draw();state()}
+const isColor=(t,k)=>t==="echo_ops"&&D.fields.echo_ops.some(f=>f[1]===k&&f[3]==="color");
+const text=()=>Tuning.write(V,isColor);
+const state=()=>{const same=!Object.keys(V).some(n=>Object.keys(V[n]).length)&&!file||text()===file;$("save").disabled=same;$("undo").disabled=!undo.length};
+async function save(){clearTimeout(timer);const t=text();try{const d=await dir(root,"mods/"+mod+"/tags/echo_ops",true),w=await(await d.getFileHandle("tuning.toml",{create:true})).createWritable();await w.write(t);await w.close();file=t;say("Saved to mods\\"+mod+"\\tags\\echo_ops\\tuning.toml")}catch(e){say("Not saved: "+e.message,1)}state()}
+const orig=(t,k)=>D.tags[t].values[k],now=(t,k)=>V[t]?.[k]??orig(t,k),near=(a,b)=>Math.abs(a-b)<=1e-5*Math.max(1,Math.abs(a),Math.abs(b));
+function put(T,k,n){const token=T.join()+k,last=undo.at(-1);if(!last||last.token!==token||Date.now()-last.time>1200){undo.push({token,V:structuredClone(V)});if(undo.length>200)undo.shift()}undo.at(-1).time=Date.now();
+ for(const t of T){const v=n===null?orig(t,k):n;if(near(v,orig(t,k)))delete V[t]?.[k];else(V[t]??={})[k]=v}
+ state();marks();if($("auto").checked){clearTimeout(timer);timer=setTimeout(save,350)}}
+const changed=p=>p.parts.some(q=>q.targets.some(t=>V[t]&&Object.keys(V[t]).some(k=>!q.sections||D.fields.echo_ops.some(f=>f[1]===k&&q.sections.includes(f[0])))));
+const marks=()=>{for(const b of $("list").querySelectorAll("button"))b.classList.toggle("set",changed(P[kind][+b.dataset.i]))};
+function draw(){
+ $("kinds").replaceChildren(...KINDS.map(([k,n])=>el("button",{textContent:n,ariaPressed:String(k===kind),onclick(){kind=k;at=0;$("find").value="";draw()}})));
+ const q=$("find").value.trim().toLowerCase(),L=[];let g;P[kind].forEach((p,i)=>{if(q&&!(p.group+" "+p.name+" "+p.sub).toLowerCase().includes(q))return;if(p.group!==g){g=p.group;L.push(el("div",{className:"folder",textContent:g}))}const b=el("button",{textContent:p.name,title:p.sub,onclick(){at=i;draw()}});b.dataset.i=i;if(i===at)b.ariaCurrent="true";L.push(b)});
+ $("list").replaceChildren(...(L.length?L:[el("div",{className:"folder",textContent:P[kind].length?"Nothing has that name.":"The levels loaded so far have none."})]));marks();page()}
+function page(){const p=P[kind][at],o=[];if(!p){$("page").replaceChildren();return}
+ o.push(el("h2",{textContent:p.name==="All of them"?p.group+": all of them":p.name}),el("p",{className:"sub",textContent:p.sub}));
+ p.parts.forEach((q,i)=>{const box=el("section",{className:i?"part":""}),R=Tuning.rows(D,q),id=kind+at+"/"+i;if(q.title)box.append(el("h3",{textContent:q.title}));if(q.note)box.append(el("p",{className:"sub",textContent:q.note}));
+  let s,left=0;for(const r of R){const idle=!r.targets.some(t=>orig(t,r.key)||now(t,r.key))&&!["health","shield","zoom_levels"].includes(r.key);if(idle&&!wide.has(id)){left++;continue}if(r.section!==s){s=r.section;if(s!==q.title&&s!==p.name)box.append(el("h4",{textContent:s}))}box.append(row(r))}
+  if(left)box.append(el("button",{className:"more",textContent:`Show ${left} more that ${left>1?"are":"is"} 0`,onclick(){wide.add(id);page()}}));o.push(box)});
+ const here=kind+at,top=$("page").scrollTop;$("page").replaceChildren(...o);$("page").scrollTop=here===lastPage?top:0;lastPage=here}
+function row(r){const T=r.targets,vals=()=>T.map(t=>now(t,r.key)),same=a=>a.every(v=>near(v,a[0])),O=T.map(t=>orig(t,r.key)),e=el("div",{className:"row"}),name=el("div",{className:"name"},el("span",{textContent:r.label}));if(r.help)name.append(el("small",{textContent:r.help}));
+ const back=el("button",{className:"back",textContent:"Back to "+(r.unit==="color"?"original":same(O)?Tuning.number(O[0].toPrecision(5)):"its own"),onclick(){put(T,r.key,null);show()}});
+ if(r.unit==="color"){const c=el("input",{type:"color",ariaLabel:r.label,oninput(){put(T,r.key,parseInt(c.value.slice(1),16));show(c)}});var show=()=>{c.value=Tuning.color(vals()[0]);e.classList.toggle("set",!vals().every((v,i)=>near(v,O[i])))};e.append(name,c,el("span"),back);show();return e}
+ const most=Math.max(...O),top=Math.min(r.high,most?Math.max(most*3,r.step*20):Math.max(r.high/10,r.step*20)),range=el("input",{type:"range",min:r.low,step:r.step,ariaLabel:r.label,oninput(){put(T,r.key,+range.value);show(range)}}),n=el("input",{type:"number",min:r.low,max:r.high,step:"any",ariaLabel:r.label+", as a number",oninput(){if(n.value!==""&&isFinite(n.value)){put(T,r.key,Math.min(r.high,Math.max(r.low,+n.value)));show(n)}},onchange(){show()}});
+ function show(by){const a=vals();range.max=Math.max(top,...a);if(by!==range)range.value=a[0];if(by!==n){n.value=same(a)?Tuning.number(a[0].toPrecision(5)):"";n.placeholder="varies"}e.classList.toggle("set",!a.every((v,i)=>near(v,O[i])))}
+ e.append(name,range,n,el("span",{className:"unit",textContent:r.unit}),back);show();return e}
+$("open").onclick=$("open2").onclick=pick;$("save").onclick=save;$("find").oninput=()=>draw();$("mods").onchange=()=>take($("mods").value);
+$("undo").onclick=()=>{const u=undo.pop();if(!u)return;V=u.V;draw();state();if($("auto").checked)save()};
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();if(root)save()}});
+addEventListener("beforeunload",e=>{if(root&&!$("save").disabled)e.preventDefault()});
+if(!window.showDirectoryPicker){stop("This browser cannot change files in a folder. Open this page in Microsoft Edge or Google Chrome.");$("open").disabled=$("open2").disabled=true}
+else store("folder").then(d=>{if(!d)return;$("again").hidden=false;$("again").textContent="Open "+d.name+" again";$("again").onclick=async()=>{if(await d.requestPermission({mode:"readwrite"})==="granted")load(d)}}).catch(()=>{});
+</script>
+</body>
+</html>
