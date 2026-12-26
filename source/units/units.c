@@ -4347,6 +4347,21 @@ void unit_port_resurrect(
 	unit_scream(unit_index, _unit_scream_resurrection);
 }
 
+/* port: a new unit gets up from where a body lay (flood.c), from its first
+tick: it never stood */
+void unit_port_rise(
+	long unit_index,
+	boolean on_front)
+{
+	struct unit_datum *unit = unit_get(unit_index);
+
+	SET_FLAG(unit->unit.animation.flags, _unit_animation_fallen_on_front_bit, on_front);
+	unit_animation_set_state(unit_index, on_front ? _unit_state_resurrect_front : _unit_state_resurrect_back);
+	unit->object.animation.interpolation_frame_count = 0;
+	object_compute_node_matrices_recursive(unit_index);
+	unit_scream(unit_index, _unit_scream_resurrection);
+}
+
 /* how far into its own flinch or death animation a client's unit still
 switches to the host's pick */
 #define DAMAGE_ANIMATION_SWITCH_TICKS 10

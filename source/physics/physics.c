@@ -117,6 +117,7 @@ symbols in this file:
 #include "units/bipeds.h"
 #include "units/unit_definitions.h"
 #include "units/vehicles.h"
+#include "crates.h" /* port: port/linux/game/crates.c */
 #include "vehicle_riding.h" /* port: port/linux/game/vehicle_riding.c */
 
 /* ---------- constants */
@@ -2283,7 +2284,7 @@ static void physics_update_old(
 	return;
 }
 
-void physics_update(
+static void physics_update_internal(
 	long object_index,
 	struct powered_mass_point_datum *powered_mass_points,
 	struct mass_point_datum *mass_points,
@@ -2382,6 +2383,19 @@ void physics_update(
 	physics_compute_unit_collisions(object_index);
 
 	return;
+}
+
+/* port: a vehicle's crates are not in its way (crates.c) */
+void physics_update(
+	long object_index,
+	struct powered_mass_point_datum *powered_mass_points,
+	struct mass_point_datum *mass_points,
+	real_vector3d const *magic_force,
+	real_vector3d const *magic_torque)
+{
+	crates_yield(TRUE);
+	physics_update_internal(object_index, powered_mass_points, mass_points, magic_force, magic_torque);
+	crates_yield(FALSE);
 }
 
 /* ---------- private code */

@@ -35,6 +35,7 @@ back until mods_enable true, or until the map changes.
 #include "echo_materials.h"
 #include "echo_armor.h"
 #include "echo_tuning.h"
+#include "flood.h"
 #include "ragdoll.h"
 #include "mcc_cache.h"
 
@@ -287,6 +288,7 @@ static void mods_let_go(
 	mod_bitmaps_tags_unloaded();
 	mod_models_tags_unloaded(give_back);
 	ragdolls_dispose();
+	flood_dispose();
 	echo_tuning_tags_unloaded();
 	echo_armor_tags_unloaded();
 	echo_materials_tags_unloaded();

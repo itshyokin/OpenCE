@@ -54,6 +54,7 @@ symbols in this file:
 
 #include "game/game.h"
 #include "items/projectiles.h"
+#include "flood.h" /* port: port/linux/game/flood.c */
 #include "units/bipeds.h"
 #include "units/units.h"
 #include "units/unit_definitions.h"
@@ -334,6 +335,7 @@ static void infection_swarm_control(
 		boolean has_direction = FALSE;
 		boolean should_jump = FALSE;
 		boolean biped_airborne = FALSE;
+		boolean to_a_body = FALSE; /* port: (flood.c) */
 		real_vector3d up;
 		real_vector3d direction;
 
@@ -520,6 +522,10 @@ static void infection_swarm_control(
 					detach = TRUE;
 				}
 			}
+
+			/* port: one that digs into a body stays (flood.c) */
+			if (flood_form_digs(unit_index, parent_is_dead ? unit->object.parent_object_index : NONE))
+				detach = FALSE;
 
 			if (detach)
 			{
@@ -715,6 +721,20 @@ static void infection_swarm_control(
 			}
 		}
 
+		/* port: one that goes to a body to raise it (flood.c) */
+		if (unit->object.parent_object_index == NONE && !biped_airborne && actor->state.action != _actor_action_sleep)
+		{
+			real_point3d body;
+
+			if (flood_form_steers(unit_index, target_prop ? &target_prop->body_position : NULL, &body))
+			{
+				vector_from_points3d(&swarm_component->position, &body, &direction);
+				has_direction = TRUE;
+				to_a_body = TRUE;
+				target_in_melee_range = FALSE;
+			}
+		}
+
 		if (has_direction)
 		{
 			real facing_dot;
@@ -813,7 +833,11 @@ static void infection_swarm_control(
 		}
 		else if (has_direction && swarm_component->ground_ticks >= 45)
 		{
-			if (member_index == intermittent_action_member)
+			if (to_a_body) /* port */
+			{
+				should_jump = facing_target;
+			}
+			else if (member_index == intermittent_action_member)
 			{
 				should_jump = TRUE;
 			}

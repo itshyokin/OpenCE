@@ -17,8 +17,11 @@ struct rigid_pose
 enum
 {
 	_rigid_static,
+	/* it goes where it is moved, and pushes crates alone */
 	_rigid_kinematic,
-	_rigid_dynamic
+	_rigid_dynamic,
+	/* a dynamic one, which what is kinematic pushes */
+	_rigid_crate
 };
 
 /* one world. rigid_step makes `seconds` pass */
@@ -41,7 +44,10 @@ unsigned rigid_body_new(int kind, struct rigid_pose const *pose, int group);
 void rigid_body_free(unsigned body);
 void rigid_body_add_hull(unsigned body, void const *hull, struct rigid_pose const *local, float density, float friction);
 void rigid_body_add_sphere(unsigned body, float const *center, float radius, float density, float friction);
+void rigid_body_add_capsule(unsigned body, float const *bottom, float const *top, float radius, float friction);
 void rigid_body_add_mesh(unsigned body, void const *mesh);
+/* a fast one does not go through what is thin */
+void rigid_body_bullet(unsigned body);
 void rigid_body_damping(unsigned body, float linear, float angular);
 float rigid_body_mass(unsigned body);
 int rigid_body_awake(unsigned body);

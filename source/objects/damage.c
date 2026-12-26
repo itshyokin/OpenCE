@@ -143,6 +143,7 @@ symbols in this file:
 #include "mcc_damage.h" /* port: port/linux/game/mcc_damage.c */
 #include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
 #include "server_team_switch.h" /* port: port/linux/game/server_team_switch.c */
+#include "crates.h" /* port: port/linux/game/crates.c */
 #include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 
 /* network_game_globals.c's */
@@ -1115,6 +1116,11 @@ static void object_damage_aftermath(
 					}
 				}
 			}
+			break;
+
+		/* port: (crates.c) */
+		case _object_type_scenery:
+			crate_accelerate(object_index, &acceleration, &damage->epicenter);
 			break;
 
 		default:

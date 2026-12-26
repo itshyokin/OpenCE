@@ -19,6 +19,7 @@ COLLISION_MODELS.C
 #include "objects/object_types.h"
 #include "objects/objects.h"
 #include "tag_files/tag_groups.h"
+#include "crates.h" /* port: port/linux/game/crates.c */
 
 /* ---------- constants */
 
@@ -48,7 +49,8 @@ boolean collision_model_instance_new(
 	struct object_datum *object = object_get(object_index);
 	struct object_definition *object_definition = object_definition_get(object->definition_index);
 
-	if (object_definition->object.collision_model.index != NONE)
+	/* port: (crates.c) a vehicle's own collisions pass a crate, which it pushes */
+	if (object_definition->object.collision_model.index != NONE && !crate_yields(object_index))
 	{
 		long node_count;
 

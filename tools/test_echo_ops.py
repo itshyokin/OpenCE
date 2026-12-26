@@ -95,3 +95,28 @@ def test_ragdolls_can_be_tuned():
     ragdoll = (ROOT / "port/linux/game/ragdoll.c").read_text(encoding="utf-8")
     for key in ("ragdoll_push", "ragdoll_stiffness"):
         assert f'"{key}"' in TUNING and f"_echo_tune_{key}" in ragdoll
+
+
+FLOOD = (ROOT / "port/linux/game/flood.c").read_text(encoding="utf-8")
+CRATES = (ROOT / "port/linux/game/crates.c").read_text(encoding="utf-8")
+
+
+def test_the_flood_and_crates_can_be_tuned():
+    for key in ("reach", "split", "dig", "shake", "swell", "most", "health", "again"):
+        assert f'"flood_{key}"' in TUNING and f"_echo_tune_flood_{key}" in FLOOD
+    assert '"crate_push"' in TUNING and "_echo_tune_crate_push" in CRATES
+
+
+def test_vehicles_drive_through_the_dead():
+    ragdoll = (ROOT / "port/linux/game/ragdoll.c").read_text(encoding="utf-8")
+    assert "object->object.type == _object_type_vehicle ||" in ragdoll.split("static void obstacles_update")[1]
+
+
+def test_what_is_under_way_is_forgotten_with_a_saved_game():
+    state = (ROOT / "source/saved games/game_state.c").read_text(encoding="utf-8")
+    assert "flood_forget," in state and "crates_forget();" in (ROOT / "port/linux/game/ragdoll.c").read_text(encoding="utf-8")
+
+
+def test_a_risen_one_is_in_no_encounter():
+    call = FLOOD.split("actor_create_for_unit(")[1].split(";")[0]
+    assert "variant->definition_index, NONE, NONE," in call

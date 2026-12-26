@@ -130,6 +130,7 @@ symbols in this file:
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "mcc_checkpoint.h" /* port: port/linux/game/mcc_checkpoint.h */
 #include "hs_console_state.h" /* port: port/linux/game/hs_console_state.inl */
+#include "flood.h" /* port: port/linux/game/flood.c */
 #include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 /* port: object_bounds_cache.c's */
 void object_bounds_cache_invalidate(void);
@@ -235,6 +236,8 @@ static game_state_after_load_proc after_load_procs[] =
 	coop_vehicles_after_load,
 	/* port: (ragdoll.c) */
 	ragdolls_forget,
+	/* port: (flood.c) */
+	flood_forget,
 	/* port: (vehicle_riding.c: also for a revert in the same structure) */
 	bipeds_riding_latch,
 	/* port: a cinematic's skip goes back to the checkpoint gone back to */

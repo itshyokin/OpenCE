@@ -37,7 +37,9 @@ a body lies where its host says.
 #include "units/bipeds.h"
 #include "units/units.h"
 #include "../src/rigid.h"
+#include "crates.h"
 #include "echo_tuning.h"
+#include "flood.h"
 #include "ragdoll.h"
 
 #include <math.h>
@@ -110,6 +112,8 @@ struct ragdoll
 	/* where it last was in the level, and how often it was out of it */
 	short falls;
 	real_point3d inside;
+	/* how much bigger it is drawn (flood.c) */
+	real swell;
 	unsigned bodies[MAXIMUM_BODIES];
 	short body_nodes[MAXIMUM_BODIES];
 	/* each node's body, and the node in it */
@@ -152,7 +156,7 @@ static unsigned level_body;
 
 /* ---------- poses */
 
-static void pose_from_matrix(real_matrix4x3 const *matrix, struct rigid_pose *pose)
+void rigid_pose_from_matrix(real_matrix4x3 const *matrix, struct rigid_pose *pose)
 {
 	memcpy(pose->position, &matrix->position, sizeof(pose->position));
 	memcpy(pose->forward, &matrix->forward, sizeof(pose->forward));
@@ -160,7 +164,7 @@ static void pose_from_matrix(real_matrix4x3 const *matrix, struct rigid_pose *po
 	memcpy(pose->up, &matrix->up, sizeof(pose->up));
 }
 
-static void matrix_from_pose(struct rigid_pose const *pose, real_matrix4x3 *matrix)
+void rigid_matrix_from_pose(struct rigid_pose const *pose, real_matrix4x3 *matrix)
 {
 	matrix->scale = 1.f;
 	memcpy(&matrix->position, pose->position, sizeof(pose->position));
@@ -181,7 +185,7 @@ static void matrix_relative(real_matrix4x3 const *a, real_matrix4x3 const *b, re
 /* ---------- shapes */
 
 /* the shape of a collision model's node, kept until the map goes */
-static void *node_shape(struct collision_bsp const *bsp, boolean mesh)
+void *rigid_node_shape(struct collision_bsp const *bsp, boolean mesh)
 {
 	long index;
 	struct hull *hull;
@@ -266,7 +270,7 @@ static void *node_shape(struct collision_bsp const *bsp, boolean mesh)
 }
 
 /* the first shape that a node has (the others are other permutations') */
-static struct collision_bsp const *node_bsp(struct collision_model const *collision, short node_index)
+struct collision_bsp const *rigid_node_bsp(struct collision_model const *collision, short node_index)
 {
 	struct collision_node const *node;
 
@@ -276,7 +280,7 @@ static struct collision_bsp const *node_bsp(struct collision_model const *collis
 	return node->bsps.count > 0 ? TAG_BLOCK_GET_ELEMENT(&node->bsps, 0, struct collision_bsp) : NULL;
 }
 
-static struct collision_model const *object_collision(long definition_index)
+struct collision_model const *rigid_object_collision(long definition_index)
 {
 	struct object_definition const *definition = object_definition_get(definition_index);
 
@@ -298,9 +302,9 @@ static void level_update(void)
 	if (bsp)
 	{
 		struct rigid_pose pose;
-		void *mesh = node_shape(bsp, TRUE);
+		void *mesh = rigid_node_shape(bsp, TRUE);
 
-		pose_from_matrix(global_identity4x3, &pose);
+		rigid_pose_from_matrix(global_identity4x3, &pose);
 		level_body = rigid_body_new(_rigid_static, &pose, 0);
 		rigid_body_add_mesh(level_body, mesh);
 		platform_log("physics: the level has %d surfaces%s", (int)bsp->surfaces.count, mesh ? "" : ", and no shape");
@@ -320,7 +324,7 @@ static void obstacle_free(struct obstacle *obstacle)
 static void obstacle_new(long object_index)
 {
 	struct object_datum *object = object_get(object_index);
-	struct collision_model const *collision = object_collision(object->definition_index);
+	struct collision_model const *collision = rigid_object_collision(object->definition_index);
 	real_matrix4x3 const *matrices = object_header_block_get(object_index, &object->object.node_matrices);
 	short node_count = (short)(object->object.node_matrices.size / (short)sizeof(real_matrix4x3)), node, index;
 	struct obstacle *obstacle = NULL;
@@ -340,18 +344,18 @@ static void obstacle_new(long object_index)
 	obstacle->matrix = matrices[0];
 	for (node = 0; node < MIN(node_count, collision->nodes.count) && obstacle->count < MAXIMUM_OBSTACLE_NODES; node++)
 	{
-		struct collision_bsp const *bsp = node_bsp(collision, node);
-		void *shape = bsp ? node_shape(bsp, !obstacle->moves) : NULL;
+		struct collision_bsp const *bsp = rigid_node_bsp(collision, node);
+		void *shape = bsp ? rigid_node_shape(bsp, !obstacle->moves) : NULL;
 		struct rigid_pose pose, local;
 		unsigned body;
 
 		if (!shape)
 			continue;
-		pose_from_matrix(&matrices[node], &pose);
+		rigid_pose_from_matrix(&matrices[node], &pose);
 		body = rigid_body_new(obstacle->moves ? _rigid_kinematic : _rigid_static, &pose, 0);
 		if (obstacle->moves)
 		{
-			pose_from_matrix(global_identity4x3, &local);
+			rigid_pose_from_matrix(global_identity4x3, &local);
 			rigid_body_add_hull(body, shape, &local, DENSITY, FRICTION);
 		}
 		else
@@ -393,8 +397,12 @@ static void obstacles_update(boolean look)
 			FLAG(_object_type_machine) | FLAG(_object_type_control) | FLAG(_object_type_light_fixture), 0);
 		while ((object = object_iterator_next(&iterator)) != NULL)
 		{
-			if (object_definition_get(object->definition_index)->object.collision_model.index == NONE ||
-				!near_a_ragdoll(&object->object.bounding_sphere_center, object->object.bounding_sphere_radius))
+			if (object_definition_get(object->definition_index)->object.collision_model.index == NONE || crate_is(iterator.index))
+				continue;
+			/* (a vehicle drives through the dead) */
+			if (!crates_near(&object->object.bounding_sphere_center, object->object.bounding_sphere_radius) &&
+				(object->object.type == _object_type_vehicle ||
+				!near_a_ragdoll(&object->object.bounding_sphere_center, object->object.bounding_sphere_radius)))
 				continue;
 			for (index = 0; index < MAXIMUM_OBSTACLES && obstacles[index].object_index != iterator.index; index++)
 			{
@@ -427,7 +435,7 @@ static void obstacles_update(boolean look)
 		{
 			struct rigid_pose pose, now;
 
-			pose_from_matrix(&matrices[obstacle->nodes[body]], &pose);
+			rigid_pose_from_matrix(&matrices[obstacle->nodes[body]], &pose);
 			rigid_body_pose(obstacle->bodies[body], &now);
 			if (obstacle->moves)
 			{
@@ -445,7 +453,7 @@ static void obstacles_update(boolean look)
 	}
 }
 
-static boolean in_the_level(real_point3d const *point)
+boolean rigid_in_the_level(real_point3d const *point)
 {
 	struct location location;
 
@@ -518,7 +526,7 @@ static void ragdoll_join(struct ragdoll *ragdoll, short parent_body, short body,
 	matrix_relative(&nodes[parent], &nodes[node], &now);
 	at_rest.position = now.position;
 	at_rest.scale = 1.f;
-	pose_from_matrix(global_identity4x3, &local1);
+	rigid_pose_from_matrix(global_identity4x3, &local1);
 	if (part == _part_calf || part == _part_forearm || part == _part_horselink)
 	{
 		/* how far it is bent as it stands: a knee or an elbow does not bend
@@ -528,7 +536,7 @@ static void ragdoll_join(struct ragdoll *ragdoll, short parent_body, short body,
 
 		least = part == _part_horselink ? DEGREES(-35.f) : -MAX(bent - DEGREES(4.f), 0.f);
 		most = part == _part_horselink ? DEGREES(35.f) : MAX(DEGREES(120.f) - bent, DEGREES(20.f));
-		pose_from_matrix(&at_rest, &local0);
+		rigid_pose_from_matrix(&at_rest, &local0);
 		rigid_joint_hinge(ragdoll->bodies[parent_body], ragdoll->bodies[body], &local0, &local1,
 			way > 0.f ? least : -most, way > 0.f ? most : -least, friction);
 		return;
@@ -547,7 +555,7 @@ static void ragdoll_join(struct ragdoll *ragdoll, short parent_body, short body,
 	set_real_vector3d(&tilt.forward, cosine(tilted), sine(tilted), 0.f);
 	set_real_vector3d(&tilt.left, -sine(tilted), cosine(tilted), 0.f);
 	matrix4x3_multiply(&at_rest, &tilt, &frame);
-	pose_from_matrix(&frame, &local0);
+	rigid_pose_from_matrix(&frame, &local0);
 	rigid_joint_ball(ragdoll->bodies[parent_body], ragdoll->bodies[body], &local0, &local1, cone, twist, friction);
 }
 
@@ -633,7 +641,7 @@ static struct ragdoll *ragdoll_new(long biped_index)
 {
 	struct biped_datum *biped = biped_get(biped_index);
 	struct biped_definition *definition = biped_definition_get(biped->definition_index);
-	struct collision_model const *collision = object_collision(biped->definition_index);
+	struct collision_model const *collision = rigid_object_collision(biped->definition_index);
 	real_matrix4x3 *nodes = object_header_block_get(biped_index, &biped->object.node_matrices);
 	real_matrix4x3 rest[MAXIMUM_RAGDOLL_NODES];
 	short parts[MAXIMUM_RAGDOLL_NODES], bodies[MAXIMUM_RAGDOLL_NODES];
@@ -647,7 +655,7 @@ static struct ragdoll *ragdoll_new(long biped_index)
 		TEST_FLAG(definition->unit.flags, _unit_is_destroyed_after_dying_bit))
 		return NULL;
 	/* (one that is in the ground would fall out of the level) */
-	if (!in_the_level(&nodes[0].position))
+	if (!rigid_in_the_level(&nodes[0].position))
 		return NULL;
 	model = model_definition_get(definition->object.model.index);
 	count = (short)model->nodes.count;
@@ -660,7 +668,7 @@ static struct ragdoll *ragdoll_new(long biped_index)
 
 		parts[index] = node_part(node->name);
 		/* (a part with no shape goes with the one before it, but the first) */
-		if (parts[index] != NONE && parts[index] != _part_pelvis && !node_bsp(collision, index))
+		if (parts[index] != NONE && parts[index] != _part_pelvis && !rigid_node_bsp(collision, index))
 			parts[index] = NONE;
 		if (index == 0 && parts[index] != _part_pelvis || index && (node->parent_node_index < 0 || node->parent_node_index >= index))
 			return NULL;
@@ -676,11 +684,12 @@ static struct ragdoll *ragdoll_new(long biped_index)
 	ragdoll->definition_index = biped->definition_index;
 	ragdoll->node_count = count;
 	ragdoll->inside = nodes[0].position;
+	ragdoll->swell = 1.f;
 	group = ++group_count;
 	for (index = 0; index < count; index++)
 	{
 		struct model_node const *node = TAG_BLOCK_GET_ELEMENT(&model->nodes, index, struct model_node);
-		struct collision_bsp const *bsp = node_bsp(collision, index);
+		struct collision_bsp const *bsp = rigid_node_bsp(collision, index);
 		struct rigid_pose local;
 
 		if (parts[index] == NONE)
@@ -691,15 +700,15 @@ static struct ragdoll *ragdoll_new(long biped_index)
 
 			bodies[index] = ragdoll->body_count++;
 			ragdoll->body_nodes[bodies[index]] = index;
-			pose_from_matrix(&nodes[index], &pose);
+			rigid_pose_from_matrix(&nodes[index], &pose);
 			ragdoll->bodies[bodies[index]] = rigid_body_new(_rigid_dynamic, &pose, group);
 			rigid_body_damping(ragdoll->bodies[bodies[index]], .05f, .6f);
 		}
 		ragdoll->node_bodies[index] = bodies[index];
 		matrix_relative(&nodes[ragdoll->body_nodes[bodies[index]]], &nodes[index], &ragdoll->node_locals[index]);
-		pose_from_matrix(&ragdoll->node_locals[index], &local);
+		rigid_pose_from_matrix(&ragdoll->node_locals[index], &local);
 		if (bsp)
-			rigid_body_add_hull(ragdoll->bodies[bodies[index]], node_shape(bsp, FALSE), &local, DENSITY, FRICTION);
+			rigid_body_add_hull(ragdoll->bodies[bodies[index]], rigid_node_shape(bsp, FALSE), &local, DENSITY, FRICTION);
 		else if (index == 0)
 			rigid_body_add_sphere(ragdoll->bodies[0], local.position, .06f, DENSITY, FRICTION);
 	}
@@ -792,6 +801,10 @@ void ragdoll_hit(long object_index, struct damage_data const *damage, real amoun
 	struct ragdoll *ragdoll;
 	struct hit *hit;
 
+	if (crate_is(object_index))
+		crate_hit(object_index, damage, amount);
+	if (object->object.type == _object_type_biped && TEST_FLAG(object->object.damage_flags, _object_dead_bit))
+		flood_body_hit(object_index, damage, amount);
 	if (object->object.type != _object_type_biped || amount <= 0.f)
 		return;
 	hit = &hits[next_hit++ % MAXIMUM_HITS];
@@ -898,7 +911,7 @@ boolean ragdoll_update_biped(long biped_index)
 	}
 	ragdoll->asleep_ticks = 0;
 	rigid_body_pose(ragdoll->bodies[0], &pose);
-	if (in_the_level((real_point3d const *)pose.position))
+	if (rigid_in_the_level((real_point3d const *)pose.position))
 		ragdoll->inside = *(real_point3d *)pose.position;
 	else if (++ragdoll->falls > MAXIMUM_FALLS)
 	{
@@ -913,8 +926,9 @@ boolean ragdoll_update_biped(long biped_index)
 	for (index = 0; index < ragdoll->node_count; index++)
 	{
 		rigid_body_pose(ragdoll->bodies[ragdoll->node_bodies[index]], &pose);
-		matrix_from_pose(&pose, &matrix);
+		rigid_matrix_from_pose(&pose, &matrix);
 		matrix4x3_multiply(&matrix, &ragdoll->node_locals[index], &nodes[index]);
+		nodes[index].scale *= ragdoll->swell;
 	}
 	object_disconnect_from_map(biped_index);
 	biped->object.position = nodes[0].position;
@@ -923,6 +937,102 @@ boolean ragdoll_update_biped(long biped_index)
 	biped->object.angular_velocity = *global_zero_vector3d;
 	object_reconnect_to_map(biped_index, NULL);
 	return TRUE;
+}
+
+static struct ragdoll *ragdoll_wake(long biped_index)
+{
+	struct ragdoll *ragdoll = ragdoll_get(biped_index);
+
+	if (!ragdoll && ragdoll_holds_nodes(biped_index) && rigid_world_there())
+		ragdoll = ragdoll_new(biped_index);
+	if (ragdoll)
+		ragdoll->asleep_ticks = 0;
+	return ragdoll;
+}
+
+void ragdoll_twitch(long biped_index, real strength)
+{
+	struct ragdoll *ragdoll = ragdoll_wake(biped_index);
+	short index;
+
+	for (index = 0; ragdoll && index < ragdoll->body_count; index++)
+	{
+		real_vector3d linear, angular;
+		/* (not the game's random numbers) */
+		real turn = index * 2.4f + game_time_get() * 1.3f, up = (real)sin(index * 1.9f + game_time_get() * .7f);
+
+		rigid_body_velocity(ragdoll->bodies[index], &linear.i, &angular.i);
+		/* (it shakes where it lies: a part that is on its way up gets no more) */
+		if (linear.k < .1f)
+			linear.k = MIN(linear.k + strength * .8f * MAX(up, 0.f), strength * .7f);
+		linear.i = linear.i * .5f + strength * .3f * (real)cos(turn);
+		linear.j = linear.j * .5f + strength * .3f * (real)sin(turn);
+		angular.i += strength * 6.f * (real)sin(turn * 1.7f);
+		angular.j += strength * 6.f * (real)cos(turn * 1.1f);
+		angular.k += strength * 4.f * up;
+		rigid_body_set_velocity(ragdoll->bodies[index], &linear.i, &angular.i);
+		rigid_body_wake(ragdoll->bodies[index]);
+	}
+}
+
+void ragdoll_swell(long biped_index, real size)
+{
+	struct ragdoll *ragdoll = ragdoll_wake(biped_index);
+
+	if (ragdoll)
+		ragdoll->swell = size;
+}
+
+/* the node of a part of a biped's model, or its first */
+static short biped_part_node(long biped_index, short part)
+{
+	struct object_definition const *definition = object_definition_get(object_get(biped_index)->definition_index);
+	struct model const *model;
+	short index;
+
+	if (definition->object.model.index == NONE)
+		return 0;
+	model = model_definition_get(definition->object.model.index);
+	for (index = 0; index < model->nodes.count && index < MAXIMUM_RAGDOLL_NODES; index++)
+	{
+		if (node_part(TAG_BLOCK_GET_ELEMENT(&model->nodes, index, struct model_node)->name) == part)
+			return index;
+	}
+	return 0;
+}
+
+short ragdoll_chest(long biped_index)
+{
+	return biped_part_node(biped_index, _part_chest);
+}
+
+void ragdoll_lies(long biped_index, real_vector3d *facing, boolean *on_front)
+{
+	struct object_datum *object = object_get(biped_index);
+	real_matrix4x3 const *nodes = object_get_node_matrices(biped_index);
+	real_matrix4x3 rest[MAXIMUM_RAGDOLL_NODES], inverse, turned;
+	struct model const *model = model_definition_get(object_definition_get(object->definition_index)->object.model.index);
+	short chest = ragdoll_chest(biped_index), head = biped_part_node(biped_index, _part_head);
+	real_vector3d along;
+
+	rest_matrices(model, (short)MIN(model->nodes.count, MAXIMUM_RAGDOLL_NODES), rest);
+	/* what its chest has done since it stood facing x */
+	matrix4x3_inverse(&rest[chest], &inverse);
+	matrix4x3_multiply(&nodes[chest], &inverse, &turned);
+	*on_front = turned.forward.k < 0.f;
+	/* it fell on its back away from its head's side, or on its front to it */
+	vector_from_points3d(&nodes[0].position, &nodes[head].position, &along);
+	if (!*on_front)
+		negate_vector3d(&along, &along);
+	along.k = 0.f;
+	if (normalize3d(&along) == 0.f)
+	{
+		along = object->object.forward;
+		along.k = 0.f;
+		if (normalize3d(&along) == 0.f)
+			along = *global_forward3d;
+	}
+	*facing = along;
 }
 
 void ragdolls_forget(void)
@@ -938,6 +1048,7 @@ void ragdolls_forget(void)
 		obstacle_free(&obstacles[index]);
 	for (index = 0; index < MAXIMUM_HITS; index++)
 		hits[index].object_index = NONE;
+	crates_forget();
 }
 
 void ragdolls_dispose(void)
@@ -963,7 +1074,7 @@ void ragdolls_update(void)
 	boolean any = FALSE;
 	short index;
 
-	if (!config_boolean("game.ragdolls"))
+	if (!config_boolean("game.ragdolls") && !config_boolean("game.crates"))
 	{
 		if (rigid_world_there())
 			ragdolls_dispose();
@@ -995,9 +1106,10 @@ void ragdolls_update(void)
 		else
 			any = TRUE;
 	}
-	if (any)
+	if (crates_update() || any)
 	{
 		obstacles_update(game_time_get() % OBSTACLE_INTERVAL == 0);
 		rigid_step(TICK);
+		crates_moved();
 	}
 }

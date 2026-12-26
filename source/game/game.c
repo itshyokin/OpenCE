@@ -192,6 +192,7 @@ struct game_options;
 #include "profile_console.h" /* port: port/linux/game/profile_console.c */
 #endif
 #include "profile_sections.h" /* port: port/linux/include/profile_sections.h */
+#include "flood.h" /* port: port/linux/game/flood.c */
 #include "ragdoll.h" /* port: port/linux/game/ragdoll.c */
 #include "echo_tuning.h" /* port: port/linux/game/echo_tuning.c */
 
@@ -404,6 +405,8 @@ void game_tick(
 	/* port: dead bodies (ragdoll.c) */
 	ragdolls_update();
 	profile_scope(game_tick_objects_section, objects_update();)
+	/* port: bodies that the Flood raise (flood.c) */
+	flood_update();
 	profile_scope(game_tick_players_after_section, players_update_after_game();)
 	profile_scope(game_tick_hud_section, hud_update();)
 	profile_scope(game_tick_player_effect_section, player_effect_update();)

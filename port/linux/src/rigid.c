@@ -139,14 +139,26 @@ void rigid_mesh_free(void *mesh)
 
 /* ---------- bodies */
 
-/* (kept as the user data, for the shapes made later) */
+enum
+{
+	LAYER_WORLD = 1,
+	LAYER_CRATE = 2,
+	LAYER_PUSHER = 4,
+	KIND_BITS = 2
+};
+
+/* (the kind and the group are the user data, for the shapes made later) */
 static b3ShapeDef shape_def(b3BodyId id, float density, float friction)
 {
 	b3ShapeDef def = b3DefaultShapeDef();
+	int data = (int)(intptr_t)b3Body_GetUserData(id), kind = data & ((1 << KIND_BITS) - 1);
 
 	def.density = density;
 	def.baseMaterial.friction = friction;
-	def.filter.groupIndex = -(int)(intptr_t)b3Body_GetUserData(id);
+	def.filter.groupIndex = -(data >> KIND_BITS);
+	def.filter.categoryBits = kind == _rigid_crate ? LAYER_CRATE : kind == _rigid_kinematic ? LAYER_PUSHER : LAYER_WORLD;
+	def.filter.maskBits = kind == _rigid_crate ? LAYER_WORLD | LAYER_CRATE | LAYER_PUSHER :
+		kind == _rigid_kinematic ? LAYER_CRATE : LAYER_WORLD | LAYER_CRATE;
 	return def;
 }
 
@@ -160,7 +172,7 @@ unsigned rigid_body_new(int kind, struct rigid_pose const *pose, int group)
 	def.type = kind == _rigid_static ? b3_staticBody : kind == _rigid_kinematic ? b3_kinematicBody : b3_dynamicBody;
 	def.position = b3ToPos(vector(pose->position));
 	def.rotation = rotation(pose);
-	def.userData = (void *)(intptr_t)group;
+	def.userData = (void *)(intptr_t)(group << KIND_BITS | kind);
 	id = b3CreateBody(world, &def);
 	return (unsigned)id.index1 << 16 | id.generation;
 }
@@ -194,6 +206,27 @@ void rigid_body_add_sphere(unsigned body, float const *center, float radius, flo
 	sphere.center = vector(center);
 	sphere.radius = radius;
 	b3CreateSphereShape(id, &def, &sphere);
+}
+
+void rigid_body_add_capsule(unsigned body, float const *bottom, float const *top, float radius, float friction)
+{
+	b3BodyId id = body_id(body);
+	b3ShapeDef def;
+	b3Capsule capsule;
+
+	if (!valid(body))
+		return;
+	def = shape_def(id, 0.0f, friction);
+	capsule.center1 = vector(bottom);
+	capsule.center2 = vector(top);
+	capsule.radius = radius;
+	b3CreateCapsuleShape(id, &def, &capsule);
+}
+
+void rigid_body_bullet(unsigned body)
+{
+	if (valid(body))
+		b3Body_SetBullet(body_id(body), true);
 }
 
 void rigid_body_add_mesh(unsigned body, void const *mesh)
@@ -354,7 +387,10 @@ void rigid_body_add_hull(unsigned body, void const *hull, struct rigid_pose cons
 { (void)body; (void)hull; (void)local; (void)density; (void)friction; }
 void rigid_body_add_sphere(unsigned body, float const *center, float radius, float density, float friction)
 { (void)body; (void)center; (void)radius; (void)density; (void)friction; }
+void rigid_body_add_capsule(unsigned body, float const *bottom, float const *top, float radius, float friction)
+{ (void)body; (void)bottom; (void)top; (void)radius; (void)friction; }
 void rigid_body_add_mesh(unsigned body, void const *mesh) { (void)body; (void)mesh; }
+void rigid_body_bullet(unsigned body) { (void)body; }
 void rigid_body_damping(unsigned body, float linear, float angular) { (void)body; (void)linear; (void)angular; }
 float rigid_body_mass(unsigned body) { (void)body; return 0; }
 int rigid_body_awake(unsigned body) { (void)body; return 0; }
